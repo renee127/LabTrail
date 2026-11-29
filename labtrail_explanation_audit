@@ -1,0 +1,112 @@
+"""Deterministic comparability explanation, framing audit, and evaluation metrics."""
+
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+
+from labtrail_workflow import (
+    COMPARABILITY_LABELS,
+    TimelinePoint,
+    find_interpretive_language,
+)
+from models import AcceptedObservation
+
+
+@dataclass(frozen=True)
+class ExplanationAuditResult:
+    summary: str
+    interpretive_terms: tuple[str, ...]
+    missing_context: tuple[str, ...]
+
+    @property
+    def passed(self) -> bool:
+        return not self.interpretive_terms and not self.missing_context
+
+
+@dataclass(frozen=True)
+class PipelineEvaluationSummary:
+    total_observations: int
+    total_transitions: int
+    flagged_transitions: int
+    retained_unconvertible: int
+    guardrail_violations: int
+
+
+def format_neutral_change_summary(
+    point: TimelinePoint,
+    previous: AcceptedObservation | None,
+) -> str:
+    """Describe structural changes neutrally without clinical interpretation."""
+    obs = point.observation
+    base = (
+        f"{obs.analyte_code} recorded on {obs.collection_datetime} "
+        f"({obs.original_value} {obs.original_unit}, source: {obs.source_lab})."
+    )
+    if previous is None or not point.changes_from_previous:
+        return f"{base} Initial or standalone point in selected series."
+
+    details: list[str] = []
+    for attr in point.changes_from_previous:
+        label = COMPARABILITY_LABELS.get(attr, attr)
+        if attr == "source_lab":
+            details.append(f"{label} ({previous.source_lab} -> {obs.source_lab})")
+        elif attr == "unit_basis":
+            details.append(f"{label} ({previous.original_unit} -> {obs.original_unit})")
+        elif attr == "reference_interval":
+            prev_ref = previous.reference_interval or "none listed"
+            curr_ref = obs.reference_interval or "none listed"
+            details.append(f"{label} ({prev_ref} -> {curr_ref})")
+        elif attr == "method_note":
+            prev_m = previous.method_note or "none listed"
+            curr_m = obs.method_note or "none listed"
+            details.append(f"{label} ({prev_m} -> {curr_m})")
+    return f"{base} Differences from prior point: " + "; ".join(details) + "."
+
+
+def audit_explanation(
+    summary: str,
+    *,
+    expected_lab: str | None = None,
+    extra_analyte_names: Iterable[str] = (),
+) -> ExplanationAuditResult:
+    """Check generated explanation text for FR-13 violations and missing provenance."""
+    terms = tuple(find_interpretive_language(summary, extra_names=extra_analyte_names))
+    missing: list[str] = []
+    if expected_lab and expected_lab not in summary:
+        missing.append("missing_source_lab")
+    return ExplanationAuditResult(
+        summary=summary,
+        interpretive_terms=terms,
+        missing_context=tuple(missing),
+    )
+
+
+def evaluate_series_outputs(
+    observations: Sequence[AcceptedObservation],
+    timeline_points: Sequence[TimelinePoint],
+    extra_analyte_names: Iterable[str] = (),
+) -> PipelineEvaluationSummary:
+    """Compute reproducible evaluation counts across observations and timeline steps."""
+    transitions = max(0, len(timeline_points) - 1)
+    flagged = sum(1 for p in timeline_points[1:] if p.changes_from_previous)
+    retained = sum(
+        1 for o in observations if o.conversion_outcome == "UNCONVERTIBLE_RETAINED"
+    )
+    violations = 0
+    for idx, point in enumerate(timeline_points):
+        prev = timeline_points[idx - 1].observation if idx > 0 else None
+        text = format_neutral_change_summary(point, prev)
+        check = audit_explanation(
+            text,
+            expected_lab=point.observation.source_lab,
+            extra_analyte_names=extra_analyte_names,
+        )
+        if not check.passed:
+            violations += 1
+
+    return PipelineEvaluationSummary(
+        total_observations=len(observations),
+        total_transitions=transitions,
+        flagged_transitions=flagged,
+        retained_unconvertible=retained,
+        guardrail_violations=violations,
+    )
