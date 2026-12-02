@@ -120,6 +120,35 @@ def test_short_passphrase_and_unknown_types_are_refused(record) -> None:
         encrypt_record({"x": object()}, PASSPHRASE, kdf=FAST_KDF)
 
 
+def test_surrounding_whitespace_and_a_file_bom_still_open(record) -> None:
+    data = encrypt_record(record, "  correct horse battery\n", kdf=FAST_KDF)
+    assert decrypt_record(data, "correct horse battery") == record
+    assert decrypt_record(data, "correct horse battery\n") == record
+    assert decrypt_record(b"\xef\xbb\xbf" + data + b"\r\n", "  correct horse battery  ") == record
+
+
+def test_a_version_this_app_does_not_know_is_not_called_a_wrong_passphrase(record) -> None:
+    envelope = json.loads(encrypt_record(record, PASSPHRASE, kdf=FAST_KDF))
+    envelope["header"]["version"] = 99
+    with pytest.raises(VaultError, match="cannot open") as error:
+        decrypt_record(json.dumps(envelope).encode(), PASSPHRASE)
+    assert "Wrong passphrase" not in str(error.value)
+
+
+def test_a_damaged_file_is_not_called_a_wrong_passphrase(record) -> None:
+    data = encrypt_record(record, PASSPHRASE, kdf=FAST_KDF)
+    with pytest.raises(VaultError, match="not a LabTrail record") as error:
+        decrypt_record(data[: len(data) // 2], PASSPHRASE)
+    assert "Wrong passphrase" not in str(error.value)
+
+
+def test_an_unknown_record_type_names_the_problem() -> None:
+    from labtrail_vault import _decode
+
+    with pytest.raises(VaultError, match="incompatible version"):
+        _decode({"$t": "dc", "c": "NotARealRecord", "v": {}})
+
+
 def test_each_save_uses_a_fresh_salt_and_nonce(record) -> None:
     a = json.loads(encrypt_record(record, PASSPHRASE, kdf=FAST_KDF))
     b = json.loads(encrypt_record(record, PASSPHRASE, kdf=FAST_KDF))

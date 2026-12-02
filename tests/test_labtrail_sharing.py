@@ -3,7 +3,7 @@ import json
 import os
 import threading
 from datetime import date, datetime, timedelta, timezone
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -43,9 +43,9 @@ def server(request, tmp_path) -> ShareServer:
     return server
 
 
-def _send(server: ShareServer, *, days: int = 14):
+def _send(server: ShareServer, *, days: int = 14, grant_id: UUID | None = None):
     grant = ClientShareGrant(
-        grant_id=uuid4(), recipient_name="Dr. Test", recipient_identity_hash="h",
+        grant_id=grant_id or uuid4(), recipient_name="Dr. Test", recipient_identity_hash="h",
         granted_analytes=["GLUCOSE"], range_start=date(2026, 1, 1), range_end=date(2026, 12, 31),
         created_at=NOW, expires_at=NOW + timedelta(days=days), local_status="PREPARING_CLIENT",
     )
@@ -76,15 +76,24 @@ def test_recipient_with_link_code_and_email_can_open(server) -> None:
 
 
 def test_server_cannot_read_the_share(server) -> None:
-    _, sent = _send(server)
+    # The lab value "104" is inside this grant id on purpose. Audit events store
+    # that id as target_id. A random id once contained those digits, and the
+    # check failed on main (tests.yml run 37) even though the server cannot
+    # read the share.
+    grant_id = UUID("52f09822-4104-4b57-a6e1-ab530b60e0e1")
+    assert "104" in str(grant_id)
+    _, sent = _send(server, grant_id=grant_id)
     entry = server.store.read(str(sent.grant_id))
     ciphertext = base64.b64decode(entry["bundle_ciphertext"])
-    # Random fields (keys, nonce, hashes) can contain any digits by chance, so the
+    # Keys, nonces, hashes, and ids can contain any digits by chance. The
     # readable-content check covers every other stored field.
     random_fields = {"bundle_ciphertext", "iv", "server_share", "second_factor_verifier",
                      "recipient_identity_hash", "events", "grant_id"}
+    event_ids = {"target_id", "event_hash", "prev_event_hash"}
     readable = json.dumps({k: v for k, v in entry.items() if k not in random_fields})
-    readable += json.dumps([{k: v for k, v in e.items() if not k.endswith("hash")} for e in entry["events"]])
+    readable += json.dumps(
+        [{k: v for k, v in event.items() if k not in event_ids} for event in entry["events"]]
+    )
     for secret in ("GLUCOSE", "104", "Dr. Test", "clinician", sent.access_code):
         assert secret not in readable
     for secret in ("GLUCOSE", "Dr. Test", "clinician"):

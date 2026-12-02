@@ -190,13 +190,24 @@ def test_upload_confirm_review_timeline_share(tmp_path, monkeypatch, storage) ->
     assert not viewer.dataframe
 
 
+def _open_saved_record(at: AppTest, vault_file: bytes, passphrase: str) -> None:
+    uploader = next(item for item in at.file_uploader if "saved record" in item.label)
+    uploader.upload("labtrail-record.vault", vault_file)
+    at.sidebar.text_input(key="vault-open-pass").input(passphrase)
+    _click(at, "Open record")
+
+
 def test_encrypted_record_round_trip_through_the_ui() -> None:
     at = AppTest.from_file("../app.py", default_timeout=120)
     at.run()
     _click(at, "Load 3 synthetic sample reports")
     _confirm_next_report(at)
-    at.sidebar.text_input(key="vault-save-pass").input("correct horse battery")
+    at.sidebar.radio[0].set_value("Review")
     at.run()
+    _click(at, "Accept")
+    assert at.session_state["observations"]
+    saved_observations = len(at.session_state["observations"])
+    at.sidebar.text_input(key="vault-save-pass").input("correct horse battery")
     _click(at, "Encrypt record")
     vault_file = at.session_state["vault_file"]
     assert vault_file and b"Jordan" not in vault_file
@@ -204,10 +215,16 @@ def test_encrypted_record_round_trip_through_the_ui() -> None:
     fresh = AppTest.from_file("../app.py", default_timeout=120)
     fresh.run()
     assert not fresh.session_state["reports"]
-    from labtrail_vault import decrypt_record
-    record = decrypt_record(vault_file, "correct horse battery")
-    assert len(record["reports"]) == 3
-    assert sum(r["confirmed"] is not None for r in record["reports"].values()) == 1
+    _open_saved_record(fresh, vault_file, "correct horse battery\n")
+    assert not fresh.exception
+    assert len(fresh.session_state["reports"]) == 3
+    assert len(fresh.session_state["observations"]) == saved_observations
+    assert sum(r["confirmed"] is not None for r in fresh.session_state["reports"].values()) == 1
+    assert any(
+        f"Opened the saved record: 3 reports, {saved_observations} accepted result" in item.value
+        for item in fresh.success
+    )
+    assert fresh.sidebar.metric[1].value == str(saved_observations)
 
 
 def test_patient_can_confirm_all_labs_without_individual_name_checks() -> None:
@@ -261,7 +278,6 @@ def test_patient_can_add_a_test_name_that_persists(tmp_path, monkeypatch) -> Non
 
     # The name is saved inside the encrypted record.
     at.sidebar.text_input(key="vault-save-pass").input("correct horse battery")
-    at.run()
     _click(at, "Encrypt record")
     from labtrail_vault import decrypt_record
     record = decrypt_record(at.session_state["vault_file"], "correct horse battery")

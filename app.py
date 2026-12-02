@@ -1758,23 +1758,103 @@ _VAULT_KEYS = (
 _VAULT_DEFAULTS = {"sent_shares": list, "custom_analytes": dict, "auto_rejected": dict}
 
 
+def _show_vault_notice() -> None:
+    notice = _state().get("vault_notice")
+    if not notice:
+        return
+    level, text = notice
+    if level == "error":
+        st.error(text)
+    else:
+        st.success(text)
+
+
+def _remember_vault_upload(upload) -> bytes | None:
+    """Keep the file bytes if a later click does not see the uploader value."""
+    ss = _state()
+    if upload is not None:
+        ss["_vault_pending_bytes"] = upload.getvalue()
+        ss["_vault_pending_name"] = getattr(upload, "name", "saved record")
+        return ss["_vault_pending_bytes"]
+    return ss.get("_vault_pending_bytes")
+
+
+def _opened_record(record: dict) -> tuple[dict, str]:
+    """Check a decrypted record and describe what it contains. Do not touch session state."""
+    if not isinstance(record, dict):
+        raise VaultError(
+            "This record is damaged or from an incompatible version, so it was not opened."
+        )
+    state: dict = {}
+    for key in _VAULT_KEYS:
+        if key in record:
+            state[key] = record[key]
+        elif key in _VAULT_DEFAULTS:
+            state[key] = _VAULT_DEFAULTS[key]()
+        else:
+            raise VaultError("This record is missing part of its contents, so it was not opened.")
+    if (
+        not isinstance(state["reports"], dict)
+        or not isinstance(state["observations"], list)
+        or not isinstance(state["notes"], list)
+    ):
+        raise VaultError(
+            "This record is damaged or from an incompatible version, so it was not opened."
+        )
+    candidates = {}
+    for report in state["reports"].values():
+        result = report.get("result") if isinstance(report, dict) else None
+        rows = getattr(result, "candidates", None)
+        if rows is None:
+            raise VaultError(
+                "This record's reports are damaged or from an incompatible version, so it was not opened."
+            )
+        for candidate in rows:
+            candidates[candidate.candidate_id] = candidate
+    accepted = sum(getattr(item, "lifecycle_status", None) == "ACCEPTED" for item in state["observations"])
+    message = (
+        f"Opened the saved record: {_noun(len(state['reports']), 'report')}, "
+        f"{_noun(accepted, 'accepted result')}, {_noun(len(state['notes']), 'note')}."
+    )
+    state["candidates"] = candidates
+    return state, message
+
+
+def _fail_vault(message: str) -> None:
+    ss = _state()
+    ss.vault_notice = ("error", message)
+    _log(f"Could not open the saved record: {message}")
+    st.rerun()
+
+
 def vault_panel() -> None:
     """Save the record to, or restore it from, a passphrase-encrypted file."""
     ss = _state()
     with st.sidebar.expander("🔒 Save or open your record"):
+        _show_vault_notice()
         st.caption(
             "Your record lives only in this browser tab. Save it as a file encrypted with "
             "your passphrase (Argon2id + AES-256-GCM). Without the passphrase the file "
             "cannot be opened, by anyone, including LabTrail."
         )
-        save_pass = st.text_input("Passphrase", type="password", key="vault-save-pass")
-        if st.button("Encrypt record", disabled=not ss.reports):
+        # The passphrase and its button share a form, so pressing the button sends the
+        # text that is on screen. A plain button can run before that text is saved,
+        # which used an empty passphrase and reported it as the wrong one.
+        with st.form("vault-save-form", border=False):
+            save_pass = st.text_input(
+                "Passphrase", type="password", key="vault-save-pass", required=True,
+            )
+            save_clicked = st.form_submit_button("Encrypt record", disabled=not ss.reports)
+        if save_clicked:
             try:
-                ss.vault_file = encrypt_record({k: ss[k] for k in _VAULT_KEYS}, save_pass)
+                ss.vault_file = encrypt_record({k: ss[k] for k in _VAULT_KEYS}, save_pass or "")
             except ValueError as error:
-                st.error(str(error))
+                ss.vault_notice = ("error", str(error))
+                st.rerun()
             else:
+                ss.vault_notice = ("success", "Encrypted the record. Download it before you close this tab.")
                 _log("Encrypted the record for download")
+                st.rerun()
         if ss.get("vault_file"):
             st.download_button(
                 "Download encrypted record", ss.vault_file,
@@ -1782,24 +1862,48 @@ def vault_panel() -> None:
             )
         st.divider()
         upload = st.file_uploader("Open a saved record", type=["vault"], key="vault-upload")
-        open_pass = st.text_input("Passphrase", type="password", key="vault-open-pass")
-        if st.button("Open record", disabled=upload is None):
-            try:
-                record = decrypt_record(upload.getvalue(), open_pass)
-            except VaultError as error:
-                st.error(str(error))
+        with st.form("vault-open-form", border=False):
+            open_pass = st.text_input(
+                "Passphrase", type="password", key="vault-open-pass", required=True,
+            )
+            open_clicked = st.form_submit_button("Open record")
+        pending = _remember_vault_upload(upload)
+        if upload is None and not open_clicked:
+            ss.pop("_vault_pending_bytes", None)
+            ss.pop("_vault_pending_name", None)
+            pending = None
+        if open_clicked:
+            if not pending:
+                _fail_vault("Choose a saved .vault file first.")
+            elif not (open_pass or "").strip():
+                _fail_vault(
+                    "The passphrase box was empty. Type the passphrase, then press Open record."
+                )
             else:
-                for key in _VAULT_KEYS:
-                    ss[key] = record[key] if key in record else _VAULT_DEFAULTS[key]()
-                ss.candidates = {
-                    c.candidate_id: c
-                    for r in ss.reports.values()
-                    for c in r["result"].candidates
-                }
-                ss.vault_file = None
-                _log(f"Opened saved record ({len(ss.observations)} results)")
-                st.rerun()
-        st.caption(f"Passphrase: at least {MIN_PASSPHRASE_LENGTH} characters. It cannot be recovered.")
+                try:
+                    record = decrypt_record(pending, open_pass)
+                    state, message = _opened_record(record)
+                except VaultError as error:
+                    _fail_vault(str(error))
+                except Exception as error:
+                    _fail_vault(
+                        "This record could not be opened. "
+                        "The file may be damaged or from an incompatible version. "
+                        f"({error})"
+                    )
+                else:
+                    for key, value in state.items():
+                        ss[key] = value
+                    ss.vault_file = None
+                    ss.pop("_vault_pending_bytes", None)
+                    ss.pop("_vault_pending_name", None)
+                    ss.vault_notice = ("success", message)
+                    _log(message)
+                    st.rerun()
+        st.caption(
+            f"Passphrase: at least {MIN_PASSPHRASE_LENGTH} characters. "
+            "Spaces around it are ignored. It cannot be recovered."
+        )
 
 
 # ---------------------------------------------------------------- layout
