@@ -11,6 +11,7 @@ Run from the repository root:
 
     python3 scripts/benchmark_extraction.py
     python3 scripts/benchmark_extraction.py --strict
+    python3 scripts/benchmark_extraction.py --edge-cases
 
 The command exits 0 when native-PDF accuracy and same-bytes repeatability hold.
 Image conditions that miss their design target are printed as FAIL either way.
@@ -393,11 +394,20 @@ def render(
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    if "--edge-cases" in args:
+        if any(arg != "--edge-cases" for arg in args):
+            print(
+                "Usage: python3 scripts/benchmark_extraction.py [--strict | --edge-cases]",
+                file=sys.stderr,
+            )
+            return 2
+        from benchmark_edge_cases import main as edge_main
+        return edge_main([])
     strict = "--strict" in args
     unknown = [arg for arg in args if arg != "--strict"]
     if unknown:
         print(
-            "Usage: python3 scripts/benchmark_extraction.py [--strict]",
+            "Usage: python3 scripts/benchmark_extraction.py [--strict | --edge-cases]",
             file=sys.stderr,
         )
         return 2

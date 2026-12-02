@@ -56,7 +56,12 @@
         <li><a href="#keep-shares-across-restarts-optional">Keep Shares Across Restarts (optional)</a></li>
       </ul>
     </li>
-    <li><a href="#usage">Usage</a></li>
+    <li>
+      <a href="#usage">Usage</a>
+      <ul>
+        <li><a href="#synthetic-edge-cases">Synthetic edge cases</a></li>
+      </ul>
+    </li>
     <li><a href="#security-and-privacy">Security and Privacy</a></li>
     <li><a href="#validation">Validation</a></li>
     <li><a href="#reliability-and-testing">Reliability and Testing</a></li>
@@ -192,6 +197,7 @@ are in **[docs/implementation.md](docs/implementation.md)**.
 3. (Optional) Regenerate the synthetic sample reports and their ground truth
    ```sh
    python3 scripts/make_synthetic_reports.py
+   python3 scripts/make_edge_case_reports.py
    ```
 4. Start the app
    ```sh
@@ -283,6 +289,61 @@ fictional labs.
 6. **Save.** In the sidebar, open **🔒 Save or open your record**, enter a passphrase of at
    least 10 characters, encrypt, and download. Reopen it later with the same passphrase.
 
+### Synthetic edge cases
+
+On the upload page, under the three-report button, **Load synthetic lab result edge cases**
+lists a second set of fictional reports. Load one file at a time. Each card has a one-line
+description. Confirm the report, then review the rows the same way as the three demo reports.
+Nothing is added to the record until that review.
+
+Regenerate the files and their ground truth with:
+
+```sh
+python3 scripts/make_edge_case_reports.py
+```
+
+Score them with the same extraction agent the upload page uses. The command writes
+[docs/edge_case_results.md](docs/edge_case_results.md). Some cases are only partly read, and
+some are not read as result rows. That document is the measured outcome. The parser is not
+changed to make a case pass.
+
+| Case | File | What it demonstrates |
+| :--- | :--- | :--- |
+| Flag column | `edge_flags_columns.pdf` | H, L, *, HH, and LL between the value and the unit |
+| Flag column after the range | `edge_flags_trailing.pdf` | The same glyphs after the reference range |
+| No flag column | `edge_no_flags.pdf` | Values, units, and ranges with no flag column |
+| Reference range formats | `edge_reference_formats.pdf` | a-b, en dash, &lt;x, &gt;x, ≤, ≥, words, and a missing range |
+| Qualitative results | `edge_qualitative.pdf` | Positive, Negative, Reactive, Nonreactive, Not detected, and Trace |
+| Less-than and greater-than values | `edge_inequalities.pdf` | Values such as &lt;0.01, &lt;0.5, and &gt;1000 |
+| Unit spellings, Pine Station | `edge_units_pine.pdf` | mg/dL, µg/dL, K/uL, and U/L |
+| Unit spellings, Cedar Bench | `edge_units_cedar.pdf` | mmol/L, mcg/dL, 10^3/uL, and IU/L for the same four tests |
+| Test names, North Ferry | `edge_aliases_north.pdf` | Glucose, Hemoglobin A1c, LDL Cholesterol, TSH, and Hemoglobin |
+| Test names, South Ferry | `edge_aliases_south.pdf` | Fasting Glucose, A1c, LDL-C, TSH, and HGB |
+| Table continued on page 2 | `edge_multipage.pdf` | One table that continues on the next page |
+| Two columns on one baseline | `edge_two_column.pdf` | Two tables side by side |
+| Wrapped rows | `edge_wrapped.pdf` | Names, values, and ranges split onto their own lines |
+| Repeated glucose row | `edge_duplicate_repeat.pdf` | The same test printed twice |
+| Tests that are not in the catalog | `edge_unknown_tests.pdf` | Homocysteine, methylmalonic acid, and lead whole blood |
+| Amended copy | `edge_amended.pdf` | A replacement row plus the superseded value in a sentence |
+| Long result list | `edge_long_panel.pdf` | 28 result rows on one page |
+| Page with no results | `edge_empty_page.pdf` | A header and a page footer, and no result rows |
+| Superscripts and Greek letters | `edge_special_units.pdf` | µ, μ, µg, superscripts, and m² |
+| ISO collection date | `edge_date_iso.pdf` | `2026-04-02` |
+| Month-name collection date | `edge_date_month_name.pdf` | March 17, 2026 |
+| Day-month-year collection date | `edge_date_dmy.pdf` | 17/04/2026 |
+| Ambiguous numeric collection date | `edge_date_ambiguous.pdf` | 05/06/2026 |
+| No collection date | `edge_date_missing.pdf` | A result row with no collection date printed |
+| Formal header labels | `edge_header_formal.pdf` | Patient Name, MRN, accession, and DOB |
+| Name under a different label | `edge_header_specimen_for.pdf` | The name follows “Specimen for:” |
+| Native text plus a scanned page | `edge_mixed_native_scan.pdf`, `edge_mixed_scan_page.jpg` | Page 1 is text; page 2 is a scan |
+| Phone-photo style page | `edge_phone_photo.jpg`, `edge_phone_photo.pdf` | Rotated, shaded, noisy photo |
+| Noisy flatbed scan | `edge_flatbed_scan.jpg` | Skewed, blurry, noisy scan |
+| Pen-style margin note | `edge_handwritten_margin.pdf`, `edge_handwritten_margin.png` | Typed table plus a pen-style margin note |
+
+All names, identifiers, and values are fictional, in the same style as Jordan Sample and
+the `SYN-` identifiers. Image files are included where the case is a scan, a photo, or a
+pen note rather than native text.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- SECURITY -->
@@ -318,8 +379,11 @@ Measure extraction accuracy, repeatability, and the pass/fail verdict:
 
 ```sh
 python3 scripts/benchmark_extraction.py
+python3 scripts/benchmark_extraction.py --edge-cases
 ```
 
+`--edge-cases` scores `samples/edge_cases/` and writes
+[docs/edge_case_results.md](docs/edge_case_results.md). It is not a pass/fail gate.
 Latest row-exact results on Tesseract 5.3.4 are in
 [Reliability and Testing](#reliability-and-testing). Native PDFs meet the 98% target.
 With the extraction agent on the upload path, simulated scans are 96% (26/27) and
@@ -470,8 +534,8 @@ LabTrail/
 ├── models.py                   # Domain classes
 ├── reference/lab_tests.csv     # Versioned test catalog (191 tests)
 ├── schemas/                    # Extraction result and share payload JSON schemas
-├── samples/                    # Synthetic reports and hand-labeled ground truth
-├── scripts/                    # Sample generator and extraction benchmark (calls the agent)
+├── samples/                    # Three demo reports, edge cases, and hand-labeled ground truth
+├── scripts/                    # Sample generators and extraction benchmarks (call the agent)
 ├── tests/                      # pytest suite, including end-to-end app tests
 └── docs/                       # Design report, implementation notes, benchmarks, agent traces
 ```
@@ -526,7 +590,11 @@ known problems.
   at 96% and photos at 44%.
   Neither photo result meets the target. Same-file repeatability on 5.3.4 was 100%.
 * **Barcodes and QR codes** are images, not text, and are never masked.
-* **Synthetic data only.** The benchmark uses one font and simulated scans.
+* **Synthetic data only.** The three-report benchmark uses one font and simulated scans.
+  A separate edge-case set (flags, qualitative results, wrapped and two-column layouts,
+  scans, and a phone-style photo) is scored in
+  [docs/edge_case_results.md](docs/edge_case_results.md). Partial reads and misses there
+  are expected.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

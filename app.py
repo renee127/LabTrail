@@ -5,6 +5,7 @@ Synthetic data only. Everything lives in this browser session's memory; nothing
 is encrypted or stored on a server in this demo.
 """
 
+import json
 import os
 import sys
 from datetime import date, datetime, timedelta, timezone
@@ -61,6 +62,7 @@ from models import CandidateExtraction, ContextNote
 
 
 SAMPLES_DIR = Path(__file__).with_name("samples")
+EDGE_MANIFEST = SAMPLES_DIR / "edge_cases" / "manifest.json"
 RASTER_DPI = 150
 MIME_BY_SUFFIX = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 NOTE_CATEGORIES = ["MEDICATION_CHANGE", "DIET", "ILLNESS", "ACTIVITY", "FREE_TEXT"]
@@ -143,6 +145,50 @@ def ingest(filename: str, data: bytes, mime_type: str) -> None:
         _log(f"Rejected {len(rejected)} identification lines on {filename} automatically")
 
 
+def _edge_cases() -> list[dict]:
+    if not EDGE_MANIFEST.is_file():
+        return []
+    payload = json.loads(EDGE_MANIFEST.read_text(encoding="utf-8"))
+    return payload if isinstance(payload, list) else []
+
+
+def _ingest_path(path: Path) -> None:
+    mime = MIME_BY_SUFFIX.get(path.suffix.lower())
+    if mime is None:
+        st.error(f"{path.name}: unsupported file type.")
+        return
+    ingest(path.name, path.read_bytes(), mime)
+
+
+def _edge_case_section() -> None:
+    """A second demo set. The three-report button above only loads samples/*.pdf."""
+    cases = _edge_cases()
+    st.subheader("Load synthetic lab result edge cases")
+    st.caption(
+        "Each file below is synthetic and loads through the same upload pipeline. "
+        "Some layouts are read in full, some only in part, and some not at all. "
+        "Every value still has to be reviewed before it enters the record."
+    )
+    if not cases:
+        st.caption("Run `python3 scripts/make_edge_case_reports.py` first.")
+        return
+    for case in cases:
+        with st.container(border=True):
+            st.markdown(f"**{case['title']}**")
+            st.caption(case["description"])
+            files = case.get("files") or []
+            columns = st.columns(max(len(files), 1))
+            for column, item in zip(columns, files):
+                path = EDGE_MANIFEST.parent / item["file"]
+                with column:
+                    if st.button(
+                        item.get("label") or f"Load {item['file']}",
+                        key=f"edge-{item['file']}",
+                        disabled=not path.is_file(),
+                    ):
+                        _ingest_path(path)
+
+
 def page_upload() -> None:
     ss = _state()
     st.header("1 · Upload and confirm reports")
@@ -169,6 +215,8 @@ def page_upload() -> None:
                 ingest(path.name, path.read_bytes(), "application/pdf")
         if not samples:
             st.caption("Run `python3 scripts/make_synthetic_reports.py` first.")
+
+    _edge_case_section()
 
     pending = [(rid, r) for rid, r in ss.reports.items() if r["confirmed"] is None]
     if not pending:
