@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from labtrail_extraction import extract_document_ocr_line_candidates  # noqa: E402
+from labtrail_agent import run_extraction_agent  # noqa: E402
 from labtrail_redaction import rasterize_pdf_page  # noqa: E402
 from labtrail_reliability import (  # noqa: E402
     ConditionMeasurement,
@@ -157,10 +157,25 @@ class ObservedDocument:
 
 
 def _extract(data: bytes, mime: str):
-    return extract_document_ocr_line_candidates(
+    """The benchmark scores the extraction agent, which is the upload path."""
+    outcome = run_extraction_agent(
         source_bytes=data, mime_type=mime, report_id=uuid4(),
         extraction_job_id=uuid4(), extracted_at=EXTRACTED_AT,
     )
+    return outcome.result, outcome.trace
+
+
+def _empty_agent_stats() -> dict:
+    return {"documents": 0, "retries": 0, "revised": 0, "flagged": 0, "stops": {}}
+
+
+def _accumulate_agent(stats: dict, trace: dict) -> None:
+    stats["documents"] += 1
+    stats["retries"] += len(trace.get("retries") or [])
+    stats["revised"] += int(trace.get("rows_revised") or 0)
+    stats["flagged"] += int(trace.get("rows_flagged") or 0)
+    reason = str(trace.get("stop_reason") or "")
+    stats["stops"][reason] = stats["stops"].get(reason, 0) + 1
 
 
 def _analyte_label(raw_name: str) -> str:
@@ -264,11 +279,13 @@ def _measure(condition: Condition, score: Score, documents: list[ObservedDocumen
     )
 
 
-def run() -> tuple[dict[str, Score], list[ConditionMeasurement]]:
+def run() -> tuple[dict[str, Score], list[ConditionMeasurement], dict[str, dict]]:
     scores: dict[str, Score] = {}
     measurements: list[ConditionMeasurement] = []
+    agent_stats: dict[str, dict] = {}
     for condition in CONDITIONS:
         score = scores[condition.name] = Score()
+        agent_stats[condition.name] = _empty_agent_stats()
         documents: list[ObservedDocument] = []
         for report in REPORTS:
             pdf = render_report(report, condition.layout)
@@ -280,22 +297,48 @@ def run() -> tuple[dict[str, Score], list[ConditionMeasurement]]:
                 first = None
                 for run_index in range(1, REPEAT_RUNS + 1):
                     print(f"extracting {label} run {run_index}/{REPEAT_RUNS}", file=sys.stderr)
-                    result = _extract(data, mime)
+                    result, trace = _extract(data, mime)
                     if first is None:
                         first = result
+                        _accumulate_agent(agent_stats[condition.name], trace)
                     runs.append(rows_from_result(result))
                 score_document(score, first, report, label)
                 documents.append(ObservedDocument(label, report["file"], runs, truth))
         measurements.append(_measure(condition, score, documents))
-    return scores, measurements
+    return scores, measurements, agent_stats
 
 
 # ---------------------------------------------------------------- report
+
+def _agent_section(agent_stats: dict[str, dict]) -> str:
+    lines = [
+        "## Extraction agent",
+        "",
+        "Scored rows come from `labtrail_agent.run_extraction_agent`, the same call the upload "
+        "page uses. The primary read is still the text layer or Tesseract. The agent then checks "
+        "rows and retries only rows that fail, inside a step and time budget. Counts below are "
+        "the first extraction of each rendered file (the extraction that is scored). The second "
+        "extraction is only for repeatability.",
+        "",
+        "| Condition | Documents | Retry attempts | Rows revised | Rows flagged | Stop reasons |",
+        "|---|---:|---:|---:|---:|---|",
+    ]
+    for condition in CONDITIONS:
+        stats = agent_stats[condition.name]
+        stops = ", ".join(f"{reason} {count}" for reason, count in sorted(stats["stops"].items())) or "—"
+        lines.append(
+            f"| `{condition.name}` | {stats['documents']} | {stats['retries']} | "
+            f"{stats['revised']} | {stats['flagged']} | {stops} |"
+        )
+    lines.append("")
+    return "\n".join(lines)
+
 
 def render(
     scores: dict[str, Score],
     verdicts: list[ConditionVerdict],
     measurements: list[ConditionMeasurement],
+    agent_stats: dict[str, dict] | None = None,
 ) -> str:
     lines = [
         "# Extraction benchmark results",
@@ -303,8 +346,9 @@ def render(
         f"Generated {datetime.now():%Y-%m-%d} by `scripts/benchmark_extraction.py` "
         f"with Tesseract {pytesseract.get_tesseract_version()}.",
         "",
-        "The extractor is `labtrail_extraction.py`: native PDFs are read from their embedded "
-        "text layer (plus OCR for text drawn as images); scans and photos are read with OCR. "
+        "The extractor is the extraction agent in `labtrail_agent.py`. It plans from the file, "
+        "then reads native PDFs from their embedded text layer (plus OCR for text drawn as images) "
+        "and reads scans and photos with OCR. Rows that fail a check can be revised or re-read. "
         "Every report is synthetic (3 fictional labs × 3 results). Degraded conditions are "
         f"rendered with seeds {', '.join(map(str, DEGRADED_SEEDS))}, so each covers 27 result rows; "
         "native PDF conditions cover 9. Each rendered file is extracted "
@@ -326,7 +370,10 @@ def render(
             f"{s.pct(s.correct['reference_interval'])} | **{s.pct(s.row_exact)}** | {s.extra_rows} | "
             f"{s.pct(s.metadata_correct, s.metadata_checks)} |"
         )
-    lines += ["", render_verdict_markdown(verdicts), "", render_case_failures(measurements)]
+    lines += ["", render_verdict_markdown(verdicts), ""]
+    if agent_stats is not None:
+        lines += [_agent_section(agent_stats), ""]
+    lines += [render_case_failures(measurements)]
     lines += [
         "",
         "## Caveats",
@@ -354,9 +401,9 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
-    scores, measurements = run()
+    scores, measurements, agent_stats = run()
     verdicts = [judge(measurement) for measurement in measurements]
-    markdown = render(scores, verdicts, measurements)
+    markdown = render(scores, verdicts, measurements, agent_stats)
     RESULTS_PATH.parent.mkdir(exist_ok=True)
     RESULTS_PATH.write_text(markdown, encoding="utf-8")
     print(markdown)

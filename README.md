@@ -60,6 +60,7 @@
     <li><a href="#security-and-privacy">Security and Privacy</a></li>
     <li><a href="#validation">Validation</a></li>
     <li><a href="#reliability-and-testing">Reliability and Testing</a></li>
+    <li><a href="#agentic-workflow">Agentic Workflow</a></li>
     <li><a href="#project-structure">Project Structure</a></li>
     <li><a href="#roadmap">Roadmap</a></li>
     <li><a href="#limitations">Limitations</a></li>
@@ -109,6 +110,7 @@ LabTrail turns that folder of PDFs into one longitudinal record that the patient
 | 🔗 **Sharing** | Choose tests, dates, recipient, and expiry. Source pages are flattened with every other row masked and checked by OCR before sharing. **Send now** delivers an encrypted link plus a separate access code. |
 | ⛔ **Revocation** | One click destroys the server's half of the key; the link stops working and an open viewer loses access on refresh. A hash-chained access log records every attempt. |
 | 📏 **Reliability** | A harness re-extracts the synthetic set, checks repeatability and perturbed scans, and prints pass/fail against fixed thresholds. Pages under the confidence floor, or failing the OCR leak check, are withheld. |
+| 🤖 **Agentic workflow** | On each upload the extractor plans a read from the file, runs those tools, checks every row, and retries rows that fail inside a fixed step and time budget. The trace is on the review page. The agent never accepts a row. |
 | 🔒 **Encrypted record** | Save and reopen the whole record as a passphrase-encrypted `.vault` file. |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -134,27 +136,32 @@ LabTrail turns that folder of PDFs into one longitudinal record that the patient
 
 ```mermaid
 flowchart TB
-    A["Upload PDF or image"] --> B["Extract lines<br/>text layer or OCR"]
-    B --> C["Confirm lab, date, and name"]
-    C --> D["Patient review<br/>source crop, method, confidence<br/>accept, correct, or reject"]
+    A["Upload PDF or image"] --> P["Planner<br/>text layer, scan, or photo<br/>skew, lighting, width"]
+    P --> T["Tools in plan order<br/>text layer, whole-page OCR,<br/>second pass, binarized crop,<br/>single-line row re-read"]
+    T --> V["Validators<br/>schema, value, unit lexicon,<br/>catalog, confidence floor,<br/>duplicates, row alignment"]
+    V -->|check failed and budget remains| T
+    V --> G["Human review gate<br/>source crop on every row<br/>the agent never accepts"]
+    G --> C["Confirm lab, date, and name"]
+    C --> D["Patient review<br/>accept, correct, or reject"]
     D --> E["Timeline"]
     D --> F["Prepare a share"]
-    F --> G{"Region confidence at least 80%,<br/>page confirmed complete,<br/>and OCR leak check passes?"}
-    G -->|yes| H["Masked page included"]
-    G -->|no| I["Page withheld<br/>reason in the activity log"]
-    B -.-> J["Reliability harness<br/>accuracy, repeatability,<br/>pass or fail vs thresholds"]
-    E --> K["Encrypted link and code"]
-    H --> K
-    K --> L["Clinician view<br/>read-only, revocable"]
+    F --> S{"Region confidence at least 80%,<br/>page confirmed complete,<br/>and OCR leak check passes?"}
+    S -->|yes| H["Masked page included"]
+    S -->|no| I["Page withheld<br/>reason in the activity log"]
+    T -.-> J["Trace saved with the upload<br/>plan, steps, checks, retries, stop reason"]
+    P -.-> K["Reliability harness<br/>accuracy, repeatability,<br/>pass or fail vs thresholds"]
+    E --> L["Encrypted link and code"]
+    H --> L
+    L --> M["Clinician view<br/>read-only, revocable"]
 ```
 
 The Streamlit UI (`app.py`) only orchestrates. Every rule a reviewer might question (what
 counts as a correction, how units convert, what a share may contain, how keys are split,
-when a page is withheld) lives in plain Python modules with their own tests. The harness
-is the project's Reliability/Testing feature: it checks the extractor on synthetic
-reports and does not accept anything into the record. Component, class, sequence, and
-state diagrams, plus requirement-by-requirement coverage, are in
-**[docs/implementation.md](docs/implementation.md)**.
+when a page is withheld) lives in plain Python modules with their own tests. Two AI
+features sit on extraction. Reliability/Testing measures it. The agentic workflow plans
+the read, checks its own rows, and retries inside a budget. Neither one accepts a row.
+Component, class, sequence, and state diagrams, plus requirement-by-requirement coverage,
+are in **[docs/implementation.md](docs/implementation.md)**.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -315,9 +322,10 @@ python3 scripts/benchmark_extraction.py
 
 Latest row-exact results on Tesseract 5.3.4 are in
 [Reliability and Testing](#reliability-and-testing). Native PDFs meet the 98% target.
-Simulated scans, flagged scans, and phone photos do not meet the 90% target. OCR can
-misread a digit and still look plausible (3.1 read as 31), which is why every value
-requires patient review.
+With the extraction agent on the upload path, simulated scans are 96% (26/27) and
+flagged scans are 100% (27/27). Phone photos are 78% (21/27) and do not meet the
+90% target. OCR can misread a digit and still look plausible (3.1 read as 31),
+which is why every value requires patient review.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -343,9 +351,9 @@ every condition meets its design target. Without `--strict`, the process exits 0
 the required gates hold, and image misses stay marked **FAIL** in the report. Those
 misses are not relabeled as passes.
 
-The harness is not a CI job. Image scores move between Tesseract builds, and on the
-Ubuntu 24.04 build used here they are under the 90% target, so a required CI run would
-stay red. The pass/fail rules are covered in CI by `tests/test_labtrail_reliability.py`.
+The harness is not a CI job. Image scores move between Tesseract builds. Phone photos
+on the Ubuntu 24.04 build used here are under the 90% target, so a required CI run
+would stay red. The pass/fail rules are covered in CI by `tests/test_labtrail_reliability.py`.
 
 What one run measures, on the three synthetic labs:
 
@@ -363,23 +371,85 @@ OCR build. The table below is this run:
 | :--- | ---: | ---: | ---: | ---: | :--- |
 | Native PDF | ≥ 98% | 100% (9/9) | 100% (9/9) | n/a | **PASS** |
 | Native PDF, H/L flag column | ≥ 98% | 100% (9/9) | 100% (9/9) | n/a | **PASS** |
-| Simulated scan | ≥ 90% | 89% (24/27) | 100% (27/27) | 78% (21/27) | **FAIL** |
-| Simulated scan, flag column | ≥ 90% | 81% (22/27) | 100% (26/26) | 70% (19/27) | **FAIL** |
-| Simulated phone photo | ≥ 90% | 26% (7/27) | 100% (25/25) | 7% (2/27) | **FAIL** |
+| Simulated scan | ≥ 90% | 96% (26/27) | 100% (27/27) | 93% (25/27) | **PASS** |
+| Simulated scan, flag column | ≥ 90% | 100% (27/27) | 100% (27/27) | 100% (27/27) | **PASS** |
+| Simulated phone photo | ≥ 90% | 78% (21/27) | 100% (25/25) | 59% (16/27) | **FAIL** |
 
-Phone-photo OCR does not meet the 90% target (7 of 27 rows exact, and only 2 of 27
-perturbed analyte pairs agree). On Tesseract 5.3.4, plain scans (24/27) and flagged
-scans (22/27) miss 90% as well. Repeatability was exact on every condition: the same
+These numbers are the extraction agent on the upload path. The same run without the
+agent, on this Tesseract 5.3.4 build, was 89% (24/27) for scans, 81% (22/27) for
+flagged scans, and 26% (7/27) for photos. Native PDFs were 100% both times.
+Before and after are in [Agentic Workflow](#agentic-workflow).
+
+Phone-photo OCR does not meet the 90% target (21 of 27 rows exact, and 16 of 27
+perturbed analyte pairs agree). Repeatability was exact on every condition: the same
 file produced the same result rows the second time, including the same mistakes.
 
 The measurements are not only a side script. The app uses the same kind of signal:
 
-* Review shows how each row was read (PDF text layer, OCR, or OCR second pass) and the
-  confidence stored for the value, unit, analyte, and region. Every row still requires
-  a decision. A confidence under 80% is called out on that row.
+* Review shows how each row was read (PDF text layer, OCR, OCR second pass, or an agent
+  row retry) and the confidence stored for the value, unit, analyte, and region. Every
+  row still requires a decision. A confidence under 80% is called out on that row.
 * A source page is withheld from a share when any region confidence is under 80%, when
   the patient has not confirmed the page, or when the OCR leak check fails. The activity
   log records the upload's extraction methods and each withheld page's reason.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- AGENT -->
+## Agentic Workflow
+
+This is the project's second AI feature. The first is [Reliability and Testing](#reliability-and-testing).
+The agent is the upload path (`labtrail_agent.run_extraction_agent`), not a side script.
+It is deterministic and offline: the tools are the PDF text layer, Tesseract, and a unit
+lexicon. There is no language-model call and no API key.
+
+For each page it:
+
+1. **Plans.** It inspects the file first. A usable text layer selects the text-layer plan.
+   A narrow raster or uneven lighting selects photo preparation (upscale, flatten, deskew)
+   and, if a row must be re-read, a binarized crop before a plain single-line read. A
+   sharper, evenly lit raster selects scan preparation and the opposite re-read order.
+2. **Acts.** It runs the planned tools. The primary read is the existing text-layer and
+   OCR pipeline, including the second pass for ink the first pass missed.
+3. **Checks.** Validators cover schema validity, a parsed value, a unit in the lexicon
+   (limited to the catalog units for that test when the name matches), catalog match,
+   the 80% confidence floor, duplicate catalog hits on one page, and a result row that
+   does not line up with the others. A second read that disagrees is kept only when the
+   first reading failed a check.
+4. **Retries, then stops.** A failed check can revise unit spelling or re-read that row.
+   The budget is 12 steps and 20 seconds. Text-layer rows are not rewritten. Whatever
+   is still uncertain is flagged. The stop reason is `checks_passed`, `budget_steps`,
+   `budget_time`, or `no_further_tools`.
+
+The agent never accepts a row. Every candidate stays `CANDIDATE` with
+`MANDATORY_EXCEPTION_REVIEW`, including a row it revised. Review shows the source crop,
+the method, the confidence, and any check note.
+
+The trace (plan, inspection, steps, check results, retries, and stop reason) is saved
+on the upload. On the review page, open **How this report was read**. The same summary
+is an activity-log line. Example traces from the synthetic samples are in
+[docs/agent_traces](docs/agent_traces/).
+
+Before and after, same machine, Tesseract 5.3.4, `scripts/benchmark_extraction.py`.
+Row exact is value, unit, and reference range. Native PDFs did not change. Repeatability
+stayed 100% on every condition.
+
+| Condition | Row exact before | Row exact after | Verdict after |
+| :--- | ---: | ---: | :--- |
+| Native PDF | 100% (9/9) | 100% (9/9) | **PASS** |
+| Native PDF, flag column | 100% (9/9) | 100% (9/9) | **PASS** |
+| Simulated scan | 89% (24/27) | 96% (26/27) | **PASS** |
+| Simulated scan, flag column | 81% (22/27) | 100% (27/27) | **PASS** |
+| Simulated phone photo | 26% (7/27) | 78% (21/27) | **FAIL** |
+
+The scan and flagged-scan gains are unit-spelling revisions (`mg/dl`, `mg/d.`, `mg/db`)
+and, on the flagged layout, a row re-read that recovered a line the first pass did not
+parse. The remaining scan miss is LDL Cholesterol `3.1` read as `31`. That token parses
+as a number, so the agent does not replace it. Phone photos improved and still miss 90%.
+The lines that remain wrong never parsed, or a digit changed and the new token still
+parsed (`3.1` read as `3.4`). The full after-run report is
+[docs/benchmark_results.md](docs/benchmark_results.md). Example traces are summarized in
+[docs/agent_traces](docs/agent_traces/).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -391,6 +461,7 @@ LabTrail/
 ├── app.py                      # Streamlit UI: patient pages and recipient view
 ├── labtrail_workflow.py        # Test catalog, unit rules, review, timeline, share, metadata
 ├── labtrail_extraction.py      # PDF text layer + OCR line extraction
+├── labtrail_agent.py           # Extraction agent: plan, check, retry, trace
 ├── labtrail_reliability.py     # Repeatability, thresholds, and pass/fail verdict
 ├── labtrail_algorithms.py      # Review queue, normalization, comparability, share selection
 ├── labtrail_redaction.py       # Flattened page masking and OCR leak check
@@ -400,9 +471,9 @@ LabTrail/
 ├── reference/lab_tests.csv     # Versioned test catalog (191 tests)
 ├── schemas/                    # Extraction result and share payload JSON schemas
 ├── samples/                    # Synthetic reports and hand-labeled ground truth
-├── scripts/                    # Sample generator and extraction reliability harness
+├── scripts/                    # Sample generator and extraction benchmark (calls the agent)
 ├── tests/                      # pytest suite, including end-to-end app tests
-└── docs/                       # Design report, implementation notes, benchmarks, archive
+└── docs/                       # Design report, implementation notes, benchmarks, agent traces
 ```
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -413,6 +484,7 @@ LabTrail/
 - [x] Upload, identity confirmation, and review with source crops
 - [x] Native PDF text-layer extraction; OCR with deskew and lighting correction
 - [x] Extraction reliability harness: repeatability, perturbation agreement, pass/fail verdict
+- [x] Extraction agent: plan, check, retry inside a budget, trace on the review page
 - [x] Review shows extraction method and confidence; share withholds unreliable pages
 - [x] Versioned test catalog, patient-added tests, automatic rejection of ID lines
 - [x] Cross-lab timeline with unit rules, comparability markers, and context notes
@@ -446,9 +518,12 @@ known problems.
   reviewed and masked. Strokes that still produce no readable line are not in
   the line list; the patient's page confirmation remains the safeguard. A recovered line
   whose box is too small for the REDACTED label withholds that page rather than sharing it.
-* **Extraction targets.** On Tesseract 5.3.4, simulated scans are 89% row exact (24/27),
-  flagged scans 81% (22/27), and phone photos 26% (7/27). All three are under the 90%
-  design target. An earlier run on Tesseract 5.5.4 scored scans at 96% and photos at 44%.
+* **Extraction targets.** On Tesseract 5.3.4, with the agent on the upload path, simulated
+  scans are 96% row exact (26/27) and flagged scans are 100% (27/27). Phone photos are
+  78% (21/27), up from 26% (7/27) without the agent, and still under the 90% target.
+  The agent does not replace a value that already parses, so `3.1` read as `31` or `3.4`
+  is left for review. An earlier run on Tesseract 5.5.4, before this agent, scored scans
+  at 96% and photos at 44%.
   Neither photo result meets the target. Same-file repeatability on 5.3.4 was 100%.
 * **Barcodes and QR codes** are images, not text, and are never masked.
 * **Synthetic data only.** The benchmark uses one font and simulated scans.

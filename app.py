@@ -19,8 +19,14 @@ import pandas as pd
 import streamlit as st
 from PIL import Image
 
+from labtrail_agent import (
+    agent_activity_line,
+    format_trace_summary,
+    row_check_note,
+    run_extraction_agent,
+    trace_json,
+)
 from labtrail_algorithms import find_duplicate_observation_groups, partition_review_queue
-from labtrail_extraction import extract_document_ocr_line_candidates
 from labtrail_reliability import (
     REGION_CONFIDENCE_FLOOR,
     describe_candidate_reliability,
@@ -101,7 +107,7 @@ def ingest(filename: str, data: bytes, mime_type: str) -> None:
         return
     report_id = uuid4()
     with st.spinner(f"Reading {filename}…"):
-        result = extract_document_ocr_line_candidates(
+        outcome = run_extraction_agent(
             source_bytes=data,
             mime_type=mime_type,
             report_id=report_id,
@@ -109,6 +115,7 @@ def ingest(filename: str, data: bytes, mime_type: str) -> None:
             extracted_at=_now(),
             dpi=RASTER_DPI,
         )
+        result = outcome.result
         if mime_type == "application/pdf":
             pages = {
                 inv.page_number: rasterize_pdf_page(data, inv.page_number, dpi=RASTER_DPI)
@@ -123,11 +130,13 @@ def ingest(filename: str, data: bytes, mime_type: str) -> None:
         "pages": pages,
         "suggestion": suggest_report_metadata(result),
         "confirmed": None,
+        "trace": outcome.trace,
     }
     for candidate in result.candidates:
         ss.candidates[candidate.candidate_id] = candidate
     for message in extraction_activity_lines(filename, summarize_extraction(result.candidates)):
         _log(message)
+    _log(agent_activity_line(filename, outcome.trace))
     rejected = auto_reject_identification_lines(result, ss.custom_analytes)
     ss.auto_rejected.update(rejected)
     if rejected:
@@ -343,6 +352,12 @@ def page_review() -> None:
         other = [c for c in pending if not is_result_like(c)]
         meta = report["confirmed"]
         st.subheader(f"{meta['lab']} · {meta['collected']}")
+        trace = report.get("trace")
+        if trace:
+            with st.expander("How this report was read"):
+                st.markdown(format_trace_summary(trace))
+                st.caption("Trace saved with this upload.")
+                st.code(trace_json(trace), language="json")
         _auto_rejected_panel(report_id, report)
         if not pending:
             _coverage_confirmation(report_id, report)
@@ -366,6 +381,9 @@ def page_review() -> None:
                     if crop is not None:
                         st.image(crop, caption=f"Source: page {c.page_number}")
                     st.caption(describe_candidate_reliability(c.model_identifier, c.field_confidences))
+                    note = row_check_note(report.get("trace"), c.candidate_id)
+                    if note:
+                        st.caption(note)
                 with form_col, st.form(f"review-{c.candidate_id}"):
                     suggested = suggest_analyte_code(c.raw_analyte_name, ss.custom_analytes)
                     a, v, u, r = st.columns([3, 2, 2, 2])

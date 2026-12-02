@@ -1,9 +1,9 @@
 # Model Card: LabTrail Document Extraction & Guardrail Pipeline
 
 **System:** LabTrail — Patient-Controlled Longitudinal Lab Record  
-**Component:** Document Line Extraction, Normalization Proposal & Redaction Verification (`labtrail_extraction.py`, `labtrail_workflow.py`, `labtrail_redaction.py`)  
-**Version / Ruleset:** `demo-units-2026.11` · Schema `v1`  
-**Date:** November 2026 · reliability measurements updated 2 December 2026 (Tesseract 5.3.4)  
+**Component:** Document Line Extraction, Extraction Agent, Normalization Proposal & Redaction Verification (`labtrail_agent.py`, `labtrail_extraction.py`, `labtrail_workflow.py`, `labtrail_redaction.py`)  
+**Version / Ruleset:** `demo-units-2026.11` · Agent `labtrail-extraction-agent` v1 · Schema `v1`  
+**Date:** December 2026 · reliability measurements updated 2 December 2026 (Tesseract 5.3.4)  
 
 ---
 
@@ -15,6 +15,7 @@ LabTrail uses a conservative, local document-intelligence pipeline to extract ca
   1. **Embedded PDF Text Layer (`pdf-text-layer` via `pypdfium2`):** Extracts exact character coordinates and text lines on unrotated digital PDFs with at least 20 embedded characters (`_TEXT_LAYER_MIN_CHARS = 20`), splitting side-by-side header fields (`_FIELD_GAP_HEIGHTS = 2.5`) while keeping table rows intact.
   2. **Optical Character Recognition (`tesseract-ocr-line` via Tesseract OCR 5 / `pytesseract --psm 6`, plus a second pass):** Extracts text lines and bounding boxes from raster images, scanned PDFs, rotated PDF pages, and image regions not covered by a PDF text layer, after grayscale autocontrast, conditional Lanczos upscaling (`< 1100 px` width to `2200 px`), Gaussian illumination flattening, and row-profile deskewing (`±5.0°`). The second pass finds ink outside the first pass's word boxes (banner letterheads, small side columns, rotated margin strips, low-contrast type), re-reads those crops with local contrast and single-line or block segmentation (quarter-turns for tall narrow strips), and appends lines that do not repeat text already found. A low-confidence non-result line is dropped when the second pass re-reads the same ink.
   3. **Deterministic Line & Alias Parser (`_parse_result_line`, `suggest_analyte_code`):** Parses extracted lines into raw analyte name, value, unit, reference interval, and lab-printed flag (`H`, `L`, `HH`, `LL`, `A`, `*`), and proposes a match against a versioned 191-analyte catalog (`reference/lab_tests.csv`) using strict prefix-restricted fuzzy matching (`>= 0.88` similarity, `>= 0.03` margin).
+  4. **Extraction agent (`labtrail-extraction-agent` v1, `labtrail_agent.py`):** The upload path. It inspects each page (text layer, raster width, skew, illumination spread), picks an ordered tool plan, runs that plan, then checks schema validity, value parse, unit lexicon (catalog-limited when the test name matches), catalog match, confidence floors, duplicate catalog hits, and row alignment. A failed check can revise unit spelling or re-read that crop (binarized first on a photo, single-line first on a scan). The budget is 12 steps and 20 seconds. Text-layer rows are not rewritten. The run's plan, steps, checks, retries, and stop reason are stored as a trace on the upload. There is no language model and no network call.
 * **Intended Users:**
   * **Patients (`SH-01`):** Importing their own lab reports and reviewing every proposed row beside a cropped image of the source document.
   * **Treating Clinicians (`SH-02`):** Viewing scoped, read-only, patient-shared summaries and redacted source pages.
@@ -51,17 +52,17 @@ Extraction accuracy and repeatability are evaluated with `scripts/benchmark_extr
 
 Design targets (NFR-09) are ≥ 98% row exact for machine PDFs and ≥ 90% for scans and photos. A condition under its target is a **FAIL**. This card does not describe that condition as meeting the target.
 
-Measured with Tesseract OCR **5.3.4** on 2026-12-02 (the Ubuntu 24.04 package, which is also what CI installs). An earlier run on Tesseract 5.5.4 (2026-11-13) scored plain scans at 96% and phone photos at 44%. Image scores move with the OCR build. Photos missed 90% on both builds. On 5.3.4, plain scans and flagged scans miss 90% as well.
+Measured with Tesseract OCR **5.3.4** on 2026-12-02 (the Ubuntu 24.04 package, which is also what CI installs). The harness calls the extraction agent, which is the upload path. The "before" column is the same command on this build before the agent. Native PDF rows did not change. An earlier run on Tesseract 5.5.4 (2026-11-13), before this agent, scored plain scans at 96% and phone photos at 44%. Image scores move with the OCR build.
 
-| Evaluation Condition | Rows | Row exact | Repeatability | Perturbation agreement | Verdict |
+| Evaluation Condition | Rows | Row exact before | Row exact with the agent | Repeatability | Verdict |
 | :--- | ---: | ---: | ---: | ---: | :--- |
-| Native PDF | 9 | **100% (9/9)** | 100% (9/9) | n/a | **PASS** (≥ 98%) |
-| Native PDF (H/L flag column) | 9 | **100% (9/9)** | 100% (9/9) | n/a | **PASS** (≥ 98%) |
-| Simulated scan | 27 | **89% (24/27)** | 100% (27/27) | 78% (21/27) | **FAIL** (target ≥ 90%) |
-| Simulated scan (H/L flag column) | 27 | **81% (22/27)** | 100% (26/26) | 70% (19/27) | **FAIL** (target ≥ 90%) |
-| Simulated phone photo | 27 | **26% (7/27)** | 100% (25/25) | 7% (2/27) | **FAIL** (target ≥ 90%) |
+| Native PDF | 9 | 100% (9/9) | **100% (9/9)** | 100% (9/9) | **PASS** (≥ 98%) |
+| Native PDF (H/L flag column) | 9 | 100% (9/9) | **100% (9/9)** | 100% (9/9) | **PASS** (≥ 98%) |
+| Simulated scan | 27 | 89% (24/27) | **96% (26/27)** | 100% (27/27) | **PASS** (≥ 90%) |
+| Simulated scan (H/L flag column) | 27 | 81% (22/27) | **100% (27/27)** | 100% (27/27) | **PASS** (≥ 90%) |
+| Simulated phone photo | 27 | 26% (7/27) | **78% (21/27)** | 100% (25/25) | **FAIL** (target ≥ 90%) |
 
-Same-bytes repeatability was exact on every condition, including the conditions that miss the accuracy target: the second read reproduced the first read's mistakes. Phone-photo perturbation agreement was 2 of 27 analyte pairs. The pass/fail rules are unit-tested in `tests/test_labtrail_reliability.py`. The full OCR harness is not a CI gate, because the image failures are stable on this Tesseract build and would keep the job red, and because a different Tesseract build changes the image percentages.
+Same-bytes repeatability was exact on every condition, including the photo condition that misses the accuracy target: the second read reproduced the first read's mistakes. Phone-photo perturbation agreement is 16 of 27 analyte pairs (it was 2 of 27 before the agent). The pass/fail rules are unit-tested in `tests/test_labtrail_reliability.py`. The full OCR harness is not a CI gate, because phone photos miss 90% on this Tesseract build and a different build changes the image percentages.
 
 ---
 
@@ -81,17 +82,21 @@ Because OCR can produce plausible-looking digit substitutions (for example, read
    * `_verify_redacted_page_ocr` re-runs Tesseract OCR on the flattened RGB PNG and fails closed (`OCR_LEAK_DETECTED` or `OCR_VERIFICATION_FAILED`) if any masked text remains readable or any mask label is unreadable.
 4. **Zero Clinical Interpretation Check (`labtrail_workflow.py`, `FR-13`, `NFR-07`):**
    * `find_interpretive_language` scans system-generated UI and share text against prohibited interpretive terms (`abnormal`, `elevated`, `risk`, `diagnosis`, `recommend`, `high`, `low`, etc.), enforced in automated UI tests (`test_app_smoke.py`).
-5. **Reliability measurement and traceable review (`labtrail_reliability.py`, `scripts/benchmark_extraction.py`):**
-   * The harness repeats each synthetic extraction and compares perturbed scan and photo variants, then prints a pass/fail verdict per condition against the NFR-09 thresholds. Image conditions under 90% stay **FAIL**.
-   * In the app, each review row shows the extraction method (`PDF text layer`, `OCR`, or `OCR, second pass`) and the confidence stored for value, unit, analyte, and region. Every row still requires an explicit decision.
+5. **Extraction agent does not accept (`labtrail_agent.py`, `FR-08`):**
+   * After every tool call the agent sets `lifecycle_status="CANDIDATE"` and `routing_status="MANDATORY_EXCEPTION_REVIEW"`. A tool that returned any other status is overwritten. A revised unit or a re-read row takes the same path.
+   * Text-layer characters are not replaced by OCR. A unit spelling change is limited to a unique lexicon match, and to that test's known units when the printed name matches the catalog.
+6. **Reliability measurement and traceable review (`labtrail_reliability.py`, `scripts/benchmark_extraction.py`):**
+   * The harness repeats each synthetic extraction and compares perturbed scan and photo variants, then prints a pass/fail verdict per condition against the NFR-09 thresholds. A condition under 90% stays **FAIL**. On this build that is the phone-photo condition.
+   * In the app, each review row shows the extraction method (`PDF text layer`, `OCR`, `OCR, second pass`, or `OCR, row retry`) and the confidence stored for value, unit, analyte, and region. A check note is added when the agent revised a unit or left a row flagged. Every row still requires an explicit decision. The review page expander **How this report was read** shows the trace.
    * The activity log records the methods used on upload and, when a share is prepared, which pages passed the OCR leak check and which were withheld, with the reason. The region-confidence floor shown in review is the same `0.8` floor `redact_source_page` uses.
 
 ---
 
 ## 6. Known Limitations & Failure Modes
 
-* **Phone Photo & Skew Degradation:** On Tesseract 5.3.4, row exact accuracy is **26% (7/27)** on simulated phone photos, and perturbation agreement is **7% (2/27)**. The 90% design target is not met. Curved pages, heavy shadows, or oblique angles beyond `±5°` can cause missed lines or character errors. An earlier Tesseract 5.5.4 run scored photos at 44%, which also missed 90%.
-* **Flag-Column and Plain-Scan Sensitivity:** On Tesseract 5.3.4, flagged scans are **81% (22/27)** row exact and plain scans are **89% (24/27)**. Both miss the 90% target. The earlier 5.5.4 run scored plain scans at 96% (meeting 90%) and flagged scans at 74%. OCR build changes these image scores; the verdict reports the build that produced them.
+* **Phone Photo & Skew Degradation:** On Tesseract 5.3.4, with the agent, row exact accuracy is **78% (21/27)** on simulated phone photos (26% or 7/27 without the agent), and perturbation agreement is **59% (16/27)**. The 90% design target is not met. Lines that never parse, and digit substitutions that still parse (`3.1` read as `3.4`), are left for review. Curved pages, heavy shadows, or oblique angles beyond `±5°` can still drop a line.
+* **Parsed digit substitutions:** The agent does not replace a value that already parses. On this run, scan seed 3 reads LDL Cholesterol `3.1` as `31` (26/27, still a PASS). That row is left as read, and it still requires patient review.
+* **Flag-Column and Plain-Scan Sensitivity:** On Tesseract 5.3.4 with the agent, plain scans are **96% (26/27)** and flagged scans are **100% (27/27)**. Without the agent those were 89% (24/27) and 81% (22/27). OCR build changes image scores; the verdict reports the build that produced them.
 * **Unparsed Lines & Ratios:** Lines without both a numeric/censored value and a unit (such as unit-less ratios like `LDL / HDL 1.65` or text-only findings) are grouped under non-result lines rather than parsed automatically.
 * **Unseen Text on Scans:** The second pass recovers many lines the whole-page pass skips. Ink that still yields no line above the recovery confidence floor (`70`) stays out of the inventory, and a recovered box too small for the `REDACTED` label withholds the page. Patient page-coverage confirmation before sharing remains the safeguard.
 * **Non-Text Graphics:** Barcodes, QR codes, and handwritten signatures are not detected as text lines and are not masked by text-row redaction.
@@ -104,133 +109,24 @@ Commands run from the repository root on 2026-12-02 with Tesseract 5.3.4. Progre
 
 ### 7.1 Automated Test Suite (`python3 -m pytest -q`)
 
-CI runs this same command. The reliability verdict tests are included. The OCR harness is not a CI job.
+CI runs this same command. The reliability verdict tests and the extraction-agent tests are included. The OCR harness is not a CI job.
 
 ```text
 $ python3 -m pytest -q
-287 passed, 3 skipped in 51.05s
+305 passed, 3 skipped in 52.29s
 ```
 
 ### 7.2 Extraction reliability harness (`python3 scripts/benchmark_extraction.py`)
 
-Exit code 0. Native-PDF gates and same-bytes repeatability held. Scan, flagged-scan, and photo conditions are **FAIL** against the 90% design target. Stdout:
+Exit code 0. Native-PDF gates and same-bytes repeatability held. Scans and flagged scans **PASS** the 90% target. Phone photos stay **FAIL**. The command writes the full stdout, including every remaining miss, to `docs/benchmark_results.md`. Verdict table from that file:
 
 ```text
-$ python3 scripts/benchmark_extraction.py
-# Extraction benchmark results
-
-Generated 2026-12-02 by `scripts/benchmark_extraction.py` with Tesseract 5.3.4.
-
-The extractor is `labtrail_extraction.py`: native PDFs are read from their embedded text layer (plus OCR for text drawn as images); scans and photos are read with OCR. Every report is synthetic (3 fictional labs × 3 results). Degraded conditions are rendered with seeds 1, 2, 3, so each covers 27 result rows; native PDF conditions cover 9. Each rendered file is extracted 2 times for same-bytes repeatability. Seeds of one report are the perturbed variants used for agreement.
-
-**Row exact** means value, unit, and reference range all match ground truth. The design target (NFR-09) is ≥ 98% for machine PDFs and ≥ 90% for scans and photos. A condition under its target is a failure. This report does not call that condition a pass.
-
-| Condition | Description | Rows | Found | Value | Unit | Ref. range | Row exact | Extra rows | Metadata |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `pdf` | Native PDF, 4-column table | 9 | 100% | 100% | 100% | 100% | **100%** | 0 | 100% |
-| `pdf-flagged` | Native PDF, H/L flag column before units | 9 | 100% | 100% | 100% | 100% | **100%** | 0 | 100% |
-| `scan` | Simulated scan: 200 dpi, ±1.5° skew, blur, noise, JPEG q70 | 27 | 100% | 96% | 93% | 100% | **89%** | 0 | 100% |
-| `photo` | Simulated phone photo: 110 dpi, ±3.5° skew, shading, blur, JPEG q55 | 27 | 81% | 78% | 30% | 81% | **26%** | 3 | 81% |
-| `scan-flagged` | Simulated scan of the flagged layout | 27 | 96% | 96% | 81% | 96% | **81%** | 0 | 100% |
-
-## Reliability verdict
-
-Each condition passes only when row exact reaches its design target and a second extraction of the same file matches the first. The repeatability fraction counts extracted result rows, not ground-truth rows. A row missed by both extractions is an accuracy miss, not a repeatability match. Perturbation agreement compares ground-truth analytes across simulated scan or photo variants, and two misses of the same analyte count as agreement. That number is not accuracy: a stable wrong reading still agrees. It does not change the verdict.
-
-Design targets: **2 passed, 3 failed.**
-Failed: `scan` 89% (24/27) vs 90%, `photo` 26% (7/27) vs 90%, `scan-flagged` 81% (22/27) vs 90%.
-Required gates are native-PDF row exact and same-bytes repeatability on every condition. The command exits 0 when those gates hold. An image condition that misses 90% stays **FAIL** in the table; it is not relabeled as a pass. `--strict` also exits 1 when any condition misses its design target.
-
-| Condition | Design target | Row exact | Same-bytes repeatability | Perturbation agreement | Verdict | Why |
-|---|---:|---:|---:|---:|---|---|
-| `pdf` | 98% | 100% (9/9) | 100% (9/9) | n/a | **PASS** | Meets the design target, and the second extraction matched the first. |
-| `pdf-flagged` | 98% | 100% (9/9) | 100% (9/9) | n/a | **PASS** | Meets the design target, and the second extraction matched the first. |
-| `scan` | 90% | 89% (24/27) | 100% (27/27) | 78% (21/27) | **FAIL** | row exact 89% (24/27) is below the 90% design target; this miss is recorded as a failure and is not counted as meeting the design target |
-| `photo` | 90% | 26% (7/27) | 100% (25/25) | 7% (2/27) | **FAIL** | row exact 26% (7/27) is below the 90% design target; this miss is recorded as a failure and is not counted as meeting the design target |
-| `scan-flagged` | 90% | 81% (22/27) | 100% (26/26) | 70% (19/27) | **FAIL** | row exact 81% (22/27) is below the 90% design target; this miss is recorded as a failure and is not counted as meeting the design target |
-
-## Misses
-
-- scan/harbor/seed2: LDL Cholesterol unit expected “mg/dL” got “mg/db”
-- scan/st/seed3: LDL Cholesterol value expected “3.1” got “31”
-- scan/coastal/seed2: LDL Cholesterol unit expected “mg/dL” got “mg/db”
-- photo/harbor/seed1: Glucose unit expected “mg/dL” got “mg/dl”
-- photo/harbor/seed1: LDL Cholesterol unit expected “mg/dL” got “mg/d”
-- photo/harbor/seed2: Glucose unit expected “mg/dL” got “mg/d.”
-- photo/harbor/seed2: Hemoglobin A1c unit expected “%” got “y”
-- photo/harbor/seed2: LDL Cholesterol not found as a result row; OCR line: “LDL. Cholesterol”
-- photo/harbor/seed3: Glucose not found as a result row; OCR line: “Glucose to4 ma/dt. 70-99”
-- photo/harbor/seed3: Hemoglobin A1c unit expected “%” got “Yo”
-- photo/harbor/seed3: LDL Cholesterol unit expected “mg/dL” got “mofdL”
-- photo/st/seed1: LDL Cholesterol unit expected “mmol/L” got “mmoVvL”
-- photo/st/seed2: Glucose unit expected “mmol/L” got “mmol”
-- photo/st/seed2: Hemoglobin A1c unit expected “%” got “y”
-- photo/st/seed2: LDL Cholesterol not found as a result row; OCR line: “LDL. Cholesterol”
-- photo/st/seed3: LDL Cholesterol value expected “3.1” got “3.4”
-- photo/coastal/seed1: Glucose unit expected “mg/dL” got “mg/dl”
-- photo/coastal/seed1: LDL Cholesterol unit expected “mg/dL” got “mg/dl”
-- photo/coastal/seed2: Glucose unit expected “mg/dL” got “mg/d.”
-- photo/coastal/seed2: Hemoglobin A1c unit expected “mmol/mol” got “mmol/moi”
-- photo/coastal/seed2: LDL Cholesterol not found as a result row; OCR line: “LDL. Cholesterot”
-- photo/coastal/seed3: Glucose unit expected “mg/dL” got “ma/dt.”
-- photo/coastal/seed3: Hemoglobin A1c not found as a result row; OCR line: “Hemoglobin Atc a4 mmol/mol 20-38”
-- scan-flagged/harbor/seed2: LDL Cholesterol unit expected “mg/dL” got “mg/dl”
-- scan-flagged/harbor/seed3: LDL Cholesterol unit expected “mg/dL” got “mg/d.”
-- scan-flagged/st/seed1: LDL Cholesterol not found as a result row; OCR line: “LDL Cholesterol 3:4 H mmol/L <2.6”
-- scan-flagged/coastal/seed2: LDL Cholesterol unit expected “mg/dL” got “mg/dl”
-- scan-flagged/coastal/seed3: LDL Cholesterol unit expected “mg/dL” got “mg/d.”
-
-## Repeatability mismatches
-
-None.
-
-## Perturbation disagreements
-
-- scan/harbor/seed1 vs scan/harbor/seed2: Low-Density Lipoprotein (LDL) unit scan/harbor/seed1 “mg/dL” vs scan/harbor/seed2 “mg/db”
-- scan/harbor/seed2 vs scan/harbor/seed3: Low-Density Lipoprotein (LDL) unit scan/harbor/seed2 “mg/db” vs scan/harbor/seed3 “mg/dL”
-- scan/st/seed1 vs scan/st/seed3: Low-Density Lipoprotein (LDL) value scan/st/seed1 “3.1” vs scan/st/seed3 “31”
-- scan/st/seed2 vs scan/st/seed3: Low-Density Lipoprotein (LDL) value scan/st/seed2 “3.1” vs scan/st/seed3 “31”
-- scan/coastal/seed1 vs scan/coastal/seed2: Low-Density Lipoprotein (LDL) unit scan/coastal/seed1 “mg/dL” vs scan/coastal/seed2 “mg/db”
-- scan/coastal/seed2 vs scan/coastal/seed3: Low-Density Lipoprotein (LDL) unit scan/coastal/seed2 “mg/db” vs scan/coastal/seed3 “mg/dL”
-- photo/harbor/seed1 vs photo/harbor/seed2: Glucose unit photo/harbor/seed1 “mg/dl” vs photo/harbor/seed2 “mg/d.”
-- photo/harbor/seed1 vs photo/harbor/seed2: Hemoglobin A1c unit photo/harbor/seed1 “%” vs photo/harbor/seed2 “y”
-- photo/harbor/seed1 vs photo/harbor/seed2: Low-Density Lipoprotein (LDL) missing from photo/harbor/seed2
-- photo/harbor/seed1 vs photo/harbor/seed3: Glucose missing from photo/harbor/seed3
-- photo/harbor/seed1 vs photo/harbor/seed3: Hemoglobin A1c unit photo/harbor/seed1 “%” vs photo/harbor/seed3 “Yo”
-- photo/harbor/seed1 vs photo/harbor/seed3: Low-Density Lipoprotein (LDL) unit photo/harbor/seed1 “mg/d” vs photo/harbor/seed3 “mofdL”
-- photo/harbor/seed2 vs photo/harbor/seed3: Glucose missing from photo/harbor/seed3
-- photo/harbor/seed2 vs photo/harbor/seed3: Hemoglobin A1c unit photo/harbor/seed2 “y” vs photo/harbor/seed3 “Yo”
-- photo/harbor/seed2 vs photo/harbor/seed3: Low-Density Lipoprotein (LDL) missing from photo/harbor/seed2
-- photo/st/seed1 vs photo/st/seed2: Glucose unit photo/st/seed1 “mmol/L” vs photo/st/seed2 “mmol”
-- photo/st/seed1 vs photo/st/seed2: Hemoglobin A1c unit photo/st/seed1 “%” vs photo/st/seed2 “y”
-- photo/st/seed1 vs photo/st/seed2: Low-Density Lipoprotein (LDL) missing from photo/st/seed2
-- photo/st/seed1 vs photo/st/seed3: Low-Density Lipoprotein (LDL) value photo/st/seed1 “3.1” vs photo/st/seed3 “3.4”, unit photo/st/seed1 “mmoVvL” vs photo/st/seed3 “mmol/L”
-- photo/st/seed2 vs photo/st/seed3: Glucose unit photo/st/seed2 “mmol” vs photo/st/seed3 “mmol/L”
-- photo/st/seed2 vs photo/st/seed3: Hemoglobin A1c unit photo/st/seed2 “y” vs photo/st/seed3 “%”
-- photo/st/seed2 vs photo/st/seed3: Low-Density Lipoprotein (LDL) missing from photo/st/seed2
-- photo/coastal/seed1 vs photo/coastal/seed2: Glucose unit photo/coastal/seed1 “mg/dl” vs photo/coastal/seed2 “mg/d.”
-- photo/coastal/seed1 vs photo/coastal/seed2: Hemoglobin A1c unit photo/coastal/seed1 “mmol/mol” vs photo/coastal/seed2 “mmol/moi”
-- photo/coastal/seed1 vs photo/coastal/seed2: Low-Density Lipoprotein (LDL) missing from photo/coastal/seed2
-- photo/coastal/seed1 vs photo/coastal/seed3: Glucose unit photo/coastal/seed1 “mg/dl” vs photo/coastal/seed3 “ma/dt.”
-- photo/coastal/seed1 vs photo/coastal/seed3: Hemoglobin A1c missing from photo/coastal/seed3
-- photo/coastal/seed1 vs photo/coastal/seed3: Low-Density Lipoprotein (LDL) unit photo/coastal/seed1 “mg/dl” vs photo/coastal/seed3 “mg/dL”
-- photo/coastal/seed2 vs photo/coastal/seed3: Glucose unit photo/coastal/seed2 “mg/d.” vs photo/coastal/seed3 “ma/dt.”
-- photo/coastal/seed2 vs photo/coastal/seed3: Hemoglobin A1c missing from photo/coastal/seed3
-- photo/coastal/seed2 vs photo/coastal/seed3: Low-Density Lipoprotein (LDL) missing from photo/coastal/seed2
-- scan-flagged/harbor/seed1 vs scan-flagged/harbor/seed2: Low-Density Lipoprotein (LDL) unit scan-flagged/harbor/seed1 “mg/dL” vs scan-flagged/harbor/seed2 “mg/dl”
-- scan-flagged/harbor/seed1 vs scan-flagged/harbor/seed3: Low-Density Lipoprotein (LDL) unit scan-flagged/harbor/seed1 “mg/dL” vs scan-flagged/harbor/seed3 “mg/d.”
-- scan-flagged/harbor/seed2 vs scan-flagged/harbor/seed3: Low-Density Lipoprotein (LDL) unit scan-flagged/harbor/seed2 “mg/dl” vs scan-flagged/harbor/seed3 “mg/d.”
-- scan-flagged/st/seed1 vs scan-flagged/st/seed2: Low-Density Lipoprotein (LDL) missing from scan-flagged/st/seed1
-- scan-flagged/st/seed1 vs scan-flagged/st/seed3: Low-Density Lipoprotein (LDL) missing from scan-flagged/st/seed1
-- scan-flagged/coastal/seed1 vs scan-flagged/coastal/seed2: Low-Density Lipoprotein (LDL) unit scan-flagged/coastal/seed1 “mg/dL” vs scan-flagged/coastal/seed2 “mg/dl”
-- scan-flagged/coastal/seed1 vs scan-flagged/coastal/seed3: Low-Density Lipoprotein (LDL) unit scan-flagged/coastal/seed1 “mg/dL” vs scan-flagged/coastal/seed3 “mg/d.”
-- scan-flagged/coastal/seed2 vs scan-flagged/coastal/seed3: Low-Density Lipoprotein (LDL) unit scan-flagged/coastal/seed2 “mg/dl” vs scan-flagged/coastal/seed3 “mg/d.”
-
-## Caveats
-
-- Nine distinct result rows and one font; real reports vary far more.
-- Scans and photos are simulated, not captured with real devices.
-- Scores depend on the Tesseract build named above. Another build can move an image condition across the 90% line.
-- Perturbation agreement counts two identical misses as agreement. It is reported next to accuracy and is not a second way to pass.
-- Every extracted row still requires patient review, so misses become review work, not silent errors.
+| Condition | Design target | Row exact | Same-bytes repeatability | Perturbation agreement | Verdict |
+| pdf | 98% | 100% (9/9) | 100% (9/9) | n/a | PASS |
+| pdf-flagged | 98% | 100% (9/9) | 100% (9/9) | n/a | PASS |
+| scan | 90% | 96% (26/27) | 100% (27/27) | 93% (25/27) | PASS |
+| photo | 90% | 78% (21/27) | 100% (25/25) | 59% (16/27) | FAIL |
+| scan-flagged | 90% | 100% (27/27) | 100% (27/27) | 100% (27/27) | PASS |
 ```
+
+Before the agent, on this same Tesseract 5.3.4 build: scan 89% (24/27) FAIL, photo 26% (7/27) FAIL, scan-flagged 81% (22/27) FAIL. Native PDFs were 100% (9/9) PASS both times.

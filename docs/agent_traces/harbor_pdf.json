@@ -1,0 +1,83 @@
+{
+  "agent": "labtrail-extraction-agent",
+  "agent_version": "1",
+  "budget": {
+    "max_seconds": 20.0,
+    "max_steps": 12
+  },
+  "checks": [
+    {
+      "flags": 0,
+      "items": [],
+      "passed": 8,
+      "phase": "before_retry",
+      "retry_failures": 0,
+      "schema": "pass"
+    },
+    {
+      "flags": 0,
+      "items": [],
+      "passed": 8,
+      "phase": "after_retry",
+      "retry_failures": 0,
+      "schema": "pass"
+    }
+  ],
+  "elapsed_seconds": 0.688,
+  "extraction_job_id": "00000000-0000-0000-0000-0000000000c9",
+  "never_auto_accept": true,
+  "pages": [
+    {
+      "inspection": {
+        "height": null,
+        "illumination_spread": null,
+        "kind": "native_pdf",
+        "low_resolution": false,
+        "page_number": 1,
+        "skew_degrees": null,
+        "text_layer_chars": 222,
+        "text_layer_usable": true,
+        "uneven_lighting": false,
+        "width": null
+      },
+      "page_number": 1,
+      "plan": [
+        "read_text_layer",
+        "ocr_uncovered",
+        "validate",
+        "retry_failed_regions"
+      ]
+    }
+  ],
+  "plan": [
+    "read_text_layer",
+    "ocr_uncovered",
+    "validate",
+    "retry_failed_regions"
+  ],
+  "report_id": "00000000-0000-0000-0000-000000000065",
+  "retries": [],
+  "row_notes": {},
+  "rows_flagged": 0,
+  "rows_revised": 0,
+  "schema_version": "1",
+  "steps": [
+    {
+      "observation": "Selected from inspection (page 1 native_pdf). Text layer lines: 8. Whole-page OCR lines: 0. Second-pass lines: 0.",
+      "plan": [
+        "read_text_layer",
+        "ocr_uncovered",
+        "validate",
+        "retry_failed_regions"
+      ],
+      "tool": "run_primary"
+    },
+    {
+      "failures": [],
+      "observation": "No row failed a check.",
+      "tool": "validate"
+    }
+  ],
+  "steps_used": 2,
+  "stop_reason": "checks_passed"
+}
