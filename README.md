@@ -297,10 +297,18 @@ fictional labs.
 
 ### Synthetic edge cases
 
-On the upload page, under the three-report button, **Load synthetic lab result edge cases**
-lists a second set of fictional reports. Load one file at a time. Each card has a one-line
-description. Confirm the report, then review the rows the same way as the three demo reports.
-Nothing is added to the record until that review.
+On the upload page, **Load synthetic lab result edge cases** sits in the **Demo data**
+column, directly under **Load 3 synthetic sample reports**. One click loads the whole set
+(30 cases, 33 files) through the same upload pipeline. Confirm each report, then review
+the rows the same way as the three demo reports. Nothing is added to the record until
+that review.
+
+Reading every file takes longer than the three samples (about a minute locally), and
+the confirm and review pages then list the whole set. Clicking the button again does
+not add a second copy. An identical file is skipped, the same rule the three-report
+button uses. Open **What's in the edge-case set?** under the button for the one-line
+description of each case. The measured read of every file is in
+[docs/edge_case_results.md](docs/edge_case_results.md).
 
 Regenerate the files and their ground truth with:
 

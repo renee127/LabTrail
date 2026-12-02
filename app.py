@@ -104,12 +104,20 @@ def _log(message: str, when: datetime | None = None) -> None:
 
 # ---------------------------------------------------------------- upload
 
-def ingest(filename: str, data: bytes, mime_type: str) -> None:
+def ingest(
+    filename: str, data: bytes, mime_type: str, *, announce_duplicate: bool = True
+) -> bool:
+    """Load one file through the upload pipeline.
+
+    Returns False when these exact bytes are already in the session. The sample
+    button announces each skip; a batch load can announce once instead.
+    """
     ss = _state()
     digest = sha256(data).hexdigest()
     if any(r["sha256"] == digest for r in ss.reports.values()):
-        st.warning(f"{filename} is identical to a report already uploaded, so it was skipped.")
-        return
+        if announce_duplicate:
+            st.warning(f"{filename} is identical to a report already uploaded, so it was skipped.")
+        return False
     report_id = uuid4()
     with st.spinner(f"Reading {filename}…"):
         outcome = run_extraction_agent(
@@ -146,6 +154,7 @@ def ingest(filename: str, data: bytes, mime_type: str) -> None:
     ss.auto_rejected.update(rejected)
     if rejected:
         _log(f"Rejected {len(rejected)} identification lines on {filename} automatically")
+    return True
 
 
 def _edge_cases() -> list[dict]:
@@ -155,41 +164,67 @@ def _edge_cases() -> list[dict]:
     return payload if isinstance(payload, list) else []
 
 
-def _ingest_path(path: Path) -> None:
+def _edge_case_paths() -> list[Path]:
+    paths: list[Path] = []
+    for case in _edge_cases():
+        for item in case.get("files") or []:
+            name = item.get("file")
+            if isinstance(name, str) and name:
+                paths.append(EDGE_MANIFEST.parent / name)
+    return paths
+
+
+def _ingest_path(path: Path, *, announce_duplicate: bool = True) -> bool:
     mime = MIME_BY_SUFFIX.get(path.suffix.lower())
     if mime is None:
         st.error(f"{path.name}: unsupported file type.")
+        return False
+    return ingest(path.name, path.read_bytes(), mime, announce_duplicate=announce_duplicate)
+
+
+def _load_edge_cases(paths: list[Path]) -> None:
+    """Read the edge-case set through the same ingest path as the sample button."""
+    if not paths:
         return
-    ingest(path.name, path.read_bytes(), mime)
-
-
-def _edge_case_section() -> None:
-    """A second demo set. The three-report button above only loads samples/*.pdf."""
-    cases = _edge_cases()
-    st.subheader("Load synthetic lab result edge cases")
-    st.caption(
-        "Each file below is synthetic and loads through the same upload pipeline. "
-        "Some layouts are read in full, some only in part, and some not at all. "
-        "Every value still has to be reviewed before it enters the record."
+    total = len(paths)
+    progress = st.progress(0, text=f"Reading synthetic edge cases (0 of {total})…")
+    skipped: list[str] = []
+    for index, path in enumerate(paths, start=1):
+        progress.progress(
+            (index - 1) / total,
+            text=f"Reading {path.name} ({index} of {total})…",
+        )
+        if not _ingest_path(path, announce_duplicate=False):
+            skipped.append(path.name)
+    progress.empty()
+    if not skipped:
+        return
+    if len(skipped) == total:
+        st.warning(
+            "These edge-case files are identical to reports already uploaded, so they were skipped."
+        )
+        return
+    if len(skipped) == 1:
+        st.warning(f"{skipped[0]} is identical to a report already uploaded, so it was skipped.")
+        return
+    st.warning(
+        "Some edge-case files are identical to reports already uploaded, so they were skipped: "
+        + ", ".join(skipped)
+        + "."
     )
-    if not cases:
-        st.caption("Run `python3 scripts/make_edge_case_reports.py` first.")
-        return
+
+
+def _edge_case_details(cases: list[dict]) -> None:
+    st.caption(
+        "Each case is synthetic. The measured read of every file is in docs/edge_case_results.md."
+    )
     for case in cases:
-        with st.container(border=True):
-            st.markdown(f"**{case['title']}**")
-            st.caption(case["description"])
-            files = case.get("files") or []
-            columns = st.columns(max(len(files), 1))
-            for column, item in zip(columns, files):
-                path = EDGE_MANIFEST.parent / item["file"]
-                with column:
-                    if st.button(
-                        item.get("label") or f"Load {item['file']}",
-                        key=f"edge-{item['file']}",
-                        disabled=not path.is_file(),
-                    ):
-                        _ingest_path(path)
+        title = str(case.get("title") or "").strip()
+        names = ", ".join(f"`{item['file']}`" for item in case.get("files") or [] if item.get("file"))
+        st.markdown(f"**{title}** · {names}")
+        description = str(case.get("description") or "").strip()
+        if description:
+            st.caption(description)
 
 
 def page_upload() -> None:
@@ -212,14 +247,35 @@ def page_upload() -> None:
                     st.error(f"{f.name}: {error}")
     with col_b:
         samples = sorted(SAMPLES_DIR.glob("*.pdf"))
+        cases = _edge_cases()
+        edge_paths = [path for path in _edge_case_paths() if path.is_file()]
         st.write("**Demo data**")
-        if st.button(f"Load {len(samples)} synthetic sample reports", disabled=not samples):
+        if st.button(
+            f"Load {len(samples)} synthetic sample reports",
+            disabled=not samples,
+            width="stretch",
+        ):
             for path in samples:
                 ingest(path.name, path.read_bytes(), "application/pdf")
+        if st.button(
+            "Load synthetic lab result edge cases",
+            disabled=not edge_paths,
+            width="stretch",
+        ):
+            _load_edge_cases(edge_paths)
         if not samples:
             st.caption("Run `python3 scripts/make_synthetic_reports.py` first.")
-
-    _edge_case_section()
+        if not edge_paths:
+            st.caption("Run `python3 scripts/make_edge_case_reports.py` first.")
+        else:
+            st.caption(
+                f"Synthetic data only. These {len(edge_paths)} files load through the same upload pipeline. "
+                "A file already in this session is skipped. "
+                "Some layouts are read in full, some only in part, and some not at all. "
+                "Every value still has to be reviewed before it enters the record."
+            )
+            with st.expander("What's in the edge-case set?"):
+                _edge_case_details(cases)
 
     pending = [(rid, r) for rid, r in ss.reports.items() if r["confirmed"] is None]
     if not pending:

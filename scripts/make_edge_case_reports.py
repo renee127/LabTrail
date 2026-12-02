@@ -1,8 +1,8 @@
 """Generate synthetic lab-report edge cases and their hand-labeled ground truth.
 
 Every laboratory, person, identifier, and value is fictional. The files are a
-second demo set for the upload page. They are not added to the three-report
-sample button.
+second demo set. The upload page loads all of them from one button under the
+three-report sample button; they are not part of that button.
 
 The script is deterministic: layout is fixed, and image noise uses a fixed
 NumPy seed. Special-character pages and the pen-style margin note need
