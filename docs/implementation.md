@@ -332,7 +332,7 @@ accuracy is measured separately in [benchmark_results.md](benchmark_results.md).
 
 ## 7. Validation summary
 
-- **266 automated tests** run on every push (GitHub Actions), including a test that
+- **271 automated tests** run on every push (GitHub Actions), including a test that
   drives the real app through upload, review, timeline, redacted share, and
   encrypted save.
 - **Extraction accuracy** (row exact: value, unit, and range all correct): 100% on
@@ -352,10 +352,12 @@ accuracy is measured separately in [benchmark_results.md](benchmark_results.md).
 
 - OCR can misread a digit and still look plausible (3.1 read as 9.1). Mandatory
   patient review is the safeguard, not the extractor.
-- Text that OCR misses entirely is not in the line list, so it is not masked;
-  the patient's page confirmation is the safeguard. Whole-page OCR skips sparse
-  text such as letterheads and right-hand header columns on scans and photos
-  (native PDFs are read from their text layer instead).
+- A second OCR pass re-reads ink the whole-page pass skips on scans and photos
+  (letterheads, side columns, rotated margin notes, low-contrast type) and adds
+  those lines for review and masking. Native PDFs are still read from their text
+  layer. Strokes that still produce no readable line are not masked; the patient's
+  page confirmation remains the safeguard. A recovered box too small for the
+  REDACTED label withholds the page.
 - Barcodes and QR codes are images, not text, so they are never masked.
 - The benchmark uses one font and simulated scans; real reports vary more.
 - No accounts, hosted server, or recovery phrase. Share links work only where

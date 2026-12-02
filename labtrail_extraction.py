@@ -4,7 +4,7 @@ import json
 import math
 import re
 from collections import defaultdict
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from hashlib import sha256
 from io import BytesIO
@@ -29,6 +29,17 @@ from models import (
 
 
 _TESSERACT_CONFIG = "--psm 6"
+# Whole-page PSM 6 keeps one text block and drops ink outside it: banner
+# letterheads, small side columns, rotated margin notes, and low-contrast type.
+# A second pass re-reads that ink from crops (single-line and block segmentation,
+# local contrast, rotation for tall strips) and appends lines that are not
+# already covered.
+_RECOVERY_MIN_WORD_CONFIDENCE = 40.0
+_RECOVERY_MIN_LINE_CONFIDENCE = 70.0
+_RECOVERY_MIN_ALNUM = 3
+_RECOVERY_MAX_REGIONS = 8
+_RECOVERY_INK_DELTA = 18
+_RECOVERY_INK_BLUR = 3.0
 # Low-resolution rasters (phone photos, ~100 dpi scans) are upscaled before OCR;
 # Tesseract misreads ~11 pt text below ~130 dpi. Sharper rasters are left alone
 # because resampling them softens glyphs and causes new misreads (A1c -> Aic).
@@ -604,6 +615,520 @@ def extract_document_ocr_line_candidates(
     )
 
 
+@dataclass(frozen=True)
+class _RecognizedLine:
+    """One OCR line in prepared-image pixels, before it is mapped back to the page."""
+
+    text: str
+    box: tuple[int, int, int, int]
+    confidence: float
+    word_boxes: tuple[tuple[int, int, int, int], ...]
+
+
+def _alnum_key(text: str) -> str:
+    return "".join(character for character in text.casefold() if character.isalnum())
+
+
+def _box_area(box: tuple[int, int, int, int]) -> int:
+    return max(0, box[2] - box[0]) * max(0, box[3] - box[1])
+
+
+def _intersection_area(
+    box: tuple[int, int, int, int], other: tuple[int, int, int, int]
+) -> int:
+    left = max(box[0], other[0])
+    top = max(box[1], other[1])
+    right = min(box[2], other[2])
+    bottom = min(box[3], other[3])
+    if right <= left or bottom <= top:
+        return 0
+    return (right - left) * (bottom - top)
+
+
+def _vertical_overlap_fraction(
+    box: tuple[int, int, int, int], other: tuple[int, int, int, int]
+) -> float:
+    overlap = min(box[3], other[3]) - max(box[1], other[1])
+    if overlap <= 0:
+        return 0.0
+    height = min(box[3] - box[1], other[3] - other[1])
+    if height <= 0:
+        return 0.0
+    return overlap / height
+
+
+def _lines_from_tesseract(
+    image: Image.Image,
+    config: str,
+    *,
+    min_word_confidence: float = 0.0,
+) -> list[_RecognizedLine]:
+    """Group Tesseract words into lines. ``min_word_confidence`` is 0–100."""
+    data = pytesseract.image_to_data(image, config=config, output_type=Output.DICT)
+    grouped: dict[tuple[int, int, int], list[tuple[int, int, int, int, str, float]]] = (
+        defaultdict(list)
+    )
+    width, height = image.size
+    for index, raw_text in enumerate(data["text"]):
+        text = str(raw_text).strip()
+        confidence = float(data["conf"][index])
+        if not text or confidence < 0 or confidence < min_word_confidence:
+            continue
+        key = (
+            int(data["block_num"][index]),
+            int(data["par_num"][index]),
+            int(data["line_num"][index]),
+        )
+        left = int(data["left"][index])
+        top = int(data["top"][index])
+        right = min(width, left + int(data["width"][index]))
+        bottom = min(height, top + int(data["height"][index]))
+        if right <= left or bottom <= top:
+            continue
+        grouped[key].append((left, top, right, bottom, text, confidence))
+
+    lines: list[_RecognizedLine] = []
+    for words in grouped.values():
+        words.sort(key=lambda word: word[0])
+        left = min(word[0] for word in words)
+        top = min(word[1] for word in words)
+        right = max(word[2] for word in words)
+        bottom = max(word[3] for word in words)
+        if right <= left or bottom <= top:
+            continue
+        lines.append(
+            _RecognizedLine(
+                text=" ".join(word[4] for word in words),
+                box=(left, top, right, bottom),
+                confidence=sum(word[5] for word in words) / len(words),
+                word_boxes=tuple(word[:4] for word in words),
+            )
+        )
+    lines.sort(key=lambda line: (line.box[1], line.box[0]))
+    return lines
+
+
+def _label_components(mask: np.ndarray) -> list[tuple[int, int, int, int, int]]:
+    """Return (left, top, right, bottom, area) for each connected component of True pixels."""
+    height, width = mask.shape
+    parent: dict[int, int] = {}
+
+    def find(label: int) -> int:
+        while parent[label] != label:
+            parent[label] = parent[parent[label]]
+            label = parent[label]
+        return label
+
+    def union(left_label: int, right_label: int) -> None:
+        left_root, right_root = find(left_label), find(right_label)
+        if left_root != right_root:
+            parent[right_root] = left_root
+
+    previous: list[tuple[int, int, int]] = []
+    next_label = 0
+    rows: list[list[tuple[int, int, int]]] = []
+    for y in range(height):
+        xs = np.flatnonzero(mask[y])
+        runs: list[tuple[int, int, int]] = []
+        if len(xs):
+            breaks = np.where(np.diff(xs) > 1)[0]
+            starts = np.r_[xs[0], xs[breaks + 1]]
+            ends = np.r_[xs[breaks] + 1, xs[-1] + 1]
+            for start, end in zip(starts.tolist(), ends.tolist(), strict=True):
+                next_label += 1
+                parent[next_label] = next_label
+                runs.append((start, end, next_label))
+            probe = 0
+            for start, end, label in runs:
+                while probe < len(previous) and previous[probe][1] <= start:
+                    probe += 1
+                cursor = probe
+                while cursor < len(previous) and previous[cursor][0] < end:
+                    union(label, previous[cursor][2])
+                    cursor += 1
+        rows.append(runs)
+        previous = runs
+
+    boxes: dict[int, list[int]] = {}
+    for y, runs in enumerate(rows):
+        for start, end, label in runs:
+            root = find(label)
+            box = boxes.get(root)
+            if box is None:
+                boxes[root] = [start, y, end, y + 1, end - start]
+            else:
+                box[0] = min(box[0], start)
+                box[1] = min(box[1], y)
+                box[2] = max(box[2], end)
+                box[3] = max(box[3], y + 1)
+                box[4] += end - start
+    return [
+        (box[0], box[1], box[2], box[3], box[4])
+        for box in boxes.values()
+    ]
+
+
+def _group_uncovered_ink(
+    components: list[tuple[int, int, int, int, int]],
+    *,
+    page_width: int,
+) -> list[tuple[int, int, int, int, int]]:
+    """Join character strokes into text lines, then stack narrow lines into columns."""
+    if not components:
+        return []
+    heights = sorted(component[3] - component[1] for component in components)
+    median_height = max(1, heights[len(heights) // 2])
+    horizontal_gap = max(8, int(3.0 * median_height))
+    count = len(components)
+    parent = list(range(count))
+
+    def find(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    def union(left: int, right: int) -> None:
+        left_root, right_root = find(left), find(right)
+        if left_root != right_root:
+            parent[right_root] = left_root
+
+    for i, first in enumerate(components):
+        for j in range(i + 1, count):
+            second = components[j]
+            overlap = min(first[3], second[3]) - max(first[1], second[1])
+            min_height = min(first[3] - first[1], second[3] - second[1])
+            if min_height <= 0 or overlap < 0.4 * min_height:
+                continue
+            gap = max(first[0], second[0]) - min(first[2], second[2])
+            if gap <= horizontal_gap:
+                union(i, j)
+
+    grouped: dict[int, list[tuple[int, int, int, int, int]]] = defaultdict(list)
+    for index, component in enumerate(components):
+        grouped[find(index)].append(component)
+
+    lines: list[tuple[int, int, int, int, int]] = []
+    for members in grouped.values():
+        left = min(member[0] for member in members)
+        top = min(member[1] for member in members)
+        right = max(member[2] for member in members)
+        bottom = max(member[3] for member in members)
+        lines.append((left, top, right, bottom, sum(member[4] for member in members)))
+
+    vertical_gap = max(6, int(2.2 * median_height))
+    narrow_limit = max(12, int(0.22 * page_width))
+    parent = list(range(len(lines)))
+
+    def find_line(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    def union_line(left: int, right: int) -> None:
+        left_root, right_root = find_line(left), find_line(right)
+        if left_root != right_root:
+            parent[right_root] = left_root
+
+    for i, first in enumerate(lines):
+        first_width = first[2] - first[0]
+        if first_width > narrow_limit:
+            continue
+        for j in range(i + 1, len(lines)):
+            second = lines[j]
+            second_width = second[2] - second[0]
+            if second_width > narrow_limit:
+                continue
+            overlap = min(first[2], second[2]) - max(first[0], second[0])
+            min_width = min(first_width, second_width)
+            if min_width <= 0 or overlap < 0.45 * min_width:
+                continue
+            gap = max(first[1], second[1]) - min(first[3], second[3])
+            if gap <= vertical_gap:
+                union_line(i, j)
+
+    stacked: dict[int, list[tuple[int, int, int, int, int]]] = defaultdict(list)
+    for index, line in enumerate(lines):
+        stacked[find_line(index)].append(line)
+    regions: list[tuple[int, int, int, int, int]] = []
+    for members in stacked.values():
+        left = min(member[0] for member in members)
+        top = min(member[1] for member in members)
+        right = max(member[2] for member in members)
+        bottom = max(member[3] for member in members)
+        area = sum(member[4] for member in members)
+        if area < 12 or right - left < 3 or bottom - top < 2:
+            continue
+        regions.append((left, top, right, bottom, area))
+    regions.sort(key=lambda region: region[4], reverse=True)
+    return regions
+
+
+def _uncovered_regions(
+    image: Image.Image,
+    covered_boxes: list[tuple[int, int, int, int]],
+) -> list[tuple[int, int, int, int]]:
+    """Crops, in image pixels, of ink the first pass did not already box."""
+    grayscale = np.asarray(image.convert("L"))
+    height, width = grayscale.shape
+    if width < 16 or height < 16:
+        return []
+    scale = 4 if max(width, height) >= 900 else 2
+    small = np.asarray(
+        Image.fromarray(grayscale).resize((max(1, width // scale), max(1, height // scale)), Image.Resampling.BOX)
+    )
+    local = np.asarray(Image.fromarray(small).filter(ImageFilter.GaussianBlur(_RECOVERY_INK_BLUR)))
+    ink = np.abs(small.astype(np.int16) - local.astype(np.int16)) > _RECOVERY_INK_DELTA
+    small_height, small_width = ink.shape
+    for left, top, right, bottom in covered_boxes:
+        # Pad past glyph edges and JPEG halos so the second pass does not
+        # re-read the bottom of a line the first pass already returned.
+        box_height = max(8, bottom - top)
+        pad_y = max(4, box_height // 3)
+        pad_x = max(3, box_height // 5)
+        ink[
+            max(0, (top - pad_y) // scale) : min(small_height, (bottom + pad_y) // scale + 1),
+            max(0, (left - pad_x) // scale) : min(small_width, (right + pad_x) // scale + 1),
+        ] = False
+
+    components: list[tuple[int, int, int, int, int]] = []
+    page_area = small_height * small_width
+    for left, top, right, bottom, area in _label_components(ink):
+        box_width, box_height = right - left, bottom - top
+        if area < 4 or box_width < 2 or box_height < 2:
+            continue
+        if box_height <= 2 and box_width > 30:
+            continue
+        if box_width <= 2 and box_height > 30:
+            continue
+        if area > 0.02 * page_area:
+            continue
+        components.append((left, top, right, bottom, area))
+    if len(components) > 400:
+        components.sort(key=lambda component: component[4], reverse=True)
+        components = components[:400]
+
+    regions: list[tuple[int, int, int, int]] = []
+    for left, top, right, bottom, _area in _group_uncovered_ink(components, page_width=small_width):
+        full_left = max(0, left * scale)
+        full_top = max(0, top * scale)
+        full_right = min(width, right * scale)
+        full_bottom = min(height, bottom * scale)
+        # Thin slivers are leftover strokes from a line already read, not a
+        # missed letterhead or column. Real lines and rotated strips are taller.
+        if full_bottom - full_top < 14 and full_right - full_left < 90:
+            continue
+        regions.append((full_left, full_top, full_right, full_bottom))
+        if len(regions) >= _RECOVERY_MAX_REGIONS:
+            break
+    return regions
+
+
+def _acceptable_recovery_text(text: str, confidence: float) -> bool:
+    characters = [character for character in text if not character.isspace()]
+    if not characters or confidence < _RECOVERY_MIN_LINE_CONFIDENCE:
+        return False
+    alnum = sum(character.isalnum() for character in characters)
+    return alnum >= _RECOVERY_MIN_ALNUM and alnum / len(characters) >= 0.5
+
+
+def _prepare_recovery_crop(crop: Image.Image) -> Image.Image:
+    """Stretch contrast, and flip light-on-dark crops (banner letterheads) to black on white."""
+    prepared = ImageOps.autocontrast(crop.convert("L"))
+    if float(np.median(np.asarray(prepared))) < 125:
+        prepared = ImageOps.autocontrast(ImageOps.invert(prepared))
+    return prepared
+
+
+def _read_region(
+    image: Image.Image, region: tuple[int, int, int, int]
+) -> list[_RecognizedLine]:
+    """OCR one uncovered crop. Tall narrow strips are tried upright after a quarter turn."""
+    width, height = image.size
+    left, top, right, bottom = region
+    pad = max(4, (bottom - top) // 12)
+    left = max(0, left - pad)
+    top = max(0, top - pad)
+    right = min(width, right + pad)
+    bottom = min(height, bottom + pad)
+    if right - left < 8 or bottom - top < 8:
+        return []
+    crop = image.crop((left, top, right, bottom))
+    crop_width, crop_height = crop.size
+    scale = 1.0
+    short_side = min(crop_width, crop_height)
+    if short_side < 48:
+        scale = min(4.0, 72.0 / short_side)
+        crop = crop.resize(
+            (max(1, round(crop_width * scale)), max(1, round(crop_height * scale))),
+            Image.Resampling.LANCZOS,
+        )
+    base = _prepare_recovery_crop(crop)
+    narrow_strip = (bottom - top) > (right - left) * 2.2 and (right - left) < width * 0.12
+    orientations: list[tuple[Image.Image, int]] = (
+        [(base.rotate(90, expand=True), 90), (base.rotate(-90, expand=True), -90)]
+        if narrow_strip
+        else [(base, 0)]
+    )
+    best: list[_RecognizedLine] = []
+    best_score = -1.0
+    for oriented, _rotation in orientations:
+        wide_line = oriented.width > oriented.height * 3.2
+        configs = ("--psm 7", "--psm 6") if wide_line else ("--psm 6", "--psm 7")
+        for config in configs:
+            try:
+                recognized = _lines_from_tesseract(
+                    oriented, config, min_word_confidence=_RECOVERY_MIN_WORD_CONFIDENCE
+                )
+            except (pytesseract.TesseractError, OSError):
+                continue
+            kept: list[_RecognizedLine] = []
+            for line in recognized:
+                if not _acceptable_recovery_text(line.text, line.confidence):
+                    continue
+                if narrow_strip:
+                    # The strip is one physical line; keep its ink box, not the rotated word boxes.
+                    kept.append(
+                        _RecognizedLine(
+                            line.text,
+                            (max(0, region[0]), max(0, region[1]), min(width, region[2]), min(height, region[3])),
+                            line.confidence,
+                            (),
+                        )
+                    )
+                    continue
+                word_boxes = tuple(
+                    (
+                        max(0, min(width, round(left + box[0] / scale))),
+                        max(0, min(height, round(top + box[1] / scale))),
+                        max(0, min(width, round(left + box[2] / scale))),
+                        max(0, min(height, round(top + box[3] / scale))),
+                    )
+                    for box in line.word_boxes
+                )
+                mapped = (
+                    max(0, min(width, round(left + line.box[0] / scale))),
+                    max(0, min(height, round(top + line.box[1] / scale))),
+                    max(0, min(width, round(left + line.box[2] / scale))),
+                    max(0, min(height, round(top + line.box[3] / scale))),
+                )
+                if mapped[2] <= mapped[0] or mapped[3] <= mapped[1]:
+                    mapped = (
+                        max(0, region[0]),
+                        max(0, region[1]),
+                        min(width, region[2]),
+                        min(height, region[3]),
+                    )
+                kept.append(
+                    _RecognizedLine(line.text, mapped, line.confidence, word_boxes)
+                )
+            if narrow_strip and len(kept) > 1:
+                # A quarter-turn can split one sentence. Keep the strongest reading.
+                kept = [max(kept, key=lambda line: (line.confidence, len(_alnum_key(line.text))))]
+            score = sum(len(_alnum_key(line.text)) * line.confidence for line in kept)
+            if kept and score > best_score:
+                best_score = score
+                best = kept
+    return best
+
+
+def _is_duplicate_recovery(line: _RecognizedLine, existing: list[_RecognizedLine]) -> bool:
+    """True when a second-pass line repeats text or ink the first pass already has."""
+    key = _alnum_key(line.text)
+    if len(key) < _RECOVERY_MIN_ALNUM:
+        return True
+    area = _box_area(line.box)
+    if area <= 0:
+        return True
+    for other in existing:
+        targets = other.word_boxes or (other.box,)
+        if any(_intersection_area(line.box, box) / area >= 0.5 for box in targets):
+            return True
+        other_key = _alnum_key(other.text)
+        same_row = _vertical_overlap_fraction(line.box, other.box) >= 0.4
+        if not same_row:
+            continue
+        if key == other_key:
+            return True
+        if len(key) >= 6 and (key in other_key or other_key in key):
+            return True
+    return False
+
+
+def _is_weak_non_result(line: _RecognizedLine) -> bool:
+    """A low-confidence line with no value and unit does not block a second read.
+
+    Whole-page segmentation sometimes emits one low-confidence span across a banner
+    or margin. Treating that span as covered would hide the text it failed to read.
+    Lines that already parsed as results are left untouched.
+    """
+    if line.confidence >= _RECOVERY_MIN_WORD_CONFIDENCE:
+        return False
+    _analyte, value, unit, _interval, _flag = _parse_result_line(line.text)
+    return not (value and unit)
+
+
+def _overlaps_line(line: _RecognizedLine, other: _RecognizedLine) -> bool:
+    """True when two boxes cover the same ink, in either direction.
+
+    A weak whole-page read sometimes puts one wide box around a banner that the
+    second pass then reads tightly. Either box containing the other is the same line.
+    """
+    targets = other.word_boxes or (other.box,)
+    line_area = _box_area(line.box)
+    if line_area <= 0:
+        return False
+    for box in targets:
+        inter = _intersection_area(line.box, box)
+        if inter <= 0:
+            continue
+        other_area = _box_area(box)
+        if inter / line_area >= 0.35 or (other_area and inter / other_area >= 0.35):
+            return True
+    return False
+
+
+def _recover_uncovered_lines(
+    image: Image.Image, primary: list[_RecognizedLine]
+) -> list[_RecognizedLine]:
+    covered = [
+        box
+        for line in primary
+        if not _is_weak_non_result(line)
+        for box in (line.word_boxes or (line.box,))
+    ]
+    recovered: list[_RecognizedLine] = []
+    accepted = [line for line in primary if not _is_weak_non_result(line)]
+    for region in _uncovered_regions(image, covered):
+        for line in _read_region(image, region):
+            if _is_duplicate_recovery(line, accepted):
+                continue
+            recovered.append(line)
+            accepted.append(line)
+    return recovered
+
+
+def _merge_ocr_lines(
+    primary: list[_RecognizedLine], recovered: list[_RecognizedLine]
+) -> list[_RecognizedLine]:
+    """Append second-pass lines and drop weak lines the second pass re-read."""
+    kept: list[_RecognizedLine] = []
+    strong = [line for line in primary if not _is_weak_non_result(line)]
+    accepted = list(strong)
+    for line in sorted(recovered, key=lambda item: (-item.confidence, item.box[1], item.box[0])):
+        if _is_duplicate_recovery(line, accepted):
+            continue
+        kept.append(line)
+        accepted.append(line)
+    retained_weak = [
+        line
+        for line in primary
+        if _is_weak_non_result(line) and not any(_overlaps_line(line, recovered_line) for recovered_line in kept)
+    ]
+    return sorted([*strong, *retained_weak, *kept], key=lambda item: (item.box[1], item.box[0]))
+
+
 def extract_ocr_line_candidates(
     *,
     page_raster: bytes,
@@ -614,8 +1139,11 @@ def extract_ocr_line_candidates(
 ) -> CandidateExtractionResult:
     """Return OCR text lines as unparsed candidates and mark page coverage incomplete.
 
-    OCR lines are not classified as laboratory result rows. Every candidate is
-    routed to mandatory review, and this prototype never asserts complete coverage.
+    The first pass reads the page as one text block. A second pass re-reads ink
+    that pass skipped (letterheads, side columns, rotated or low-contrast regions)
+    and adds those lines without duplicating text already found. OCR lines are not
+    classified as laboratory result rows. Every candidate is routed to mandatory
+    review, and this prototype never asserts complete coverage.
     """
     if not isinstance(page_raster, bytes) or not page_raster:
         raise ValueError("Source page raster must be non-empty bytes.")
@@ -640,58 +1168,21 @@ def extract_ocr_line_candidates(
         raise ValueError("Source page must be a decodable raster image.") from error
 
     ocr_image, skew_angle = _prepare_ocr_image(image)
-    data = pytesseract.image_to_data(
-        ocr_image,
-        config=_TESSERACT_CONFIG,
-        output_type=Output.DICT,
-    )
-    lines: dict[tuple[int, int, int], list[tuple[int, int, int, int, str, float]]] = (
-        defaultdict(list)
-    )
-    for index, raw_text in enumerate(data["text"]):
-        text = str(raw_text).strip()
-        confidence = float(data["conf"][index])
-        if not text or confidence < 0:
-            continue
-        line_key = (
-            int(data["block_num"][index]),
-            int(data["par_num"][index]),
-            int(data["line_num"][index]),
-        )
-        left = int(data["left"][index])
-        top = int(data["top"][index])
-        right = left + int(data["width"][index])
-        bottom = top + int(data["height"][index])
-        lines[line_key].append((left, top, right, bottom, text, confidence))
-
-    ordered_lines = sorted(
-        lines.values(),
-        key=lambda words: (
-            min(word[1] for word in words),
-            min(word[0] for word in words),
-        ),
-    )
+    primary_lines = _lines_from_tesseract(ocr_image, _TESSERACT_CONFIG)
+    ordered_lines = _merge_ocr_lines(primary_lines, _recover_uncovered_lines(ocr_image, primary_lines))
     candidates: list[CandidateExtraction] = []
     image_width, image_height = ocr_image.size
     model_version = str(pytesseract.get_tesseract_version())
     prompt_hash = sha256(b"").hexdigest()
 
-    for words in ordered_lines:
-        words.sort(key=lambda word: word[0])
-        text = " ".join(word[4] for word in words)
+    for line in ordered_lines:
         analyte_name, raw_value, raw_unit, reference_interval, abnormal_flag = (
-            _parse_result_line(text)
+            _parse_result_line(line.text)
         )
-        left = max(0, min(word[0] for word in words))
-        top = max(0, min(word[1] for word in words))
-        right = min(image_width, max(word[2] for word in words))
-        bottom = min(image_height, max(word[3] for word in words))
+        left, top, right, bottom = line.box
         if right <= left or bottom <= top:
             continue
-        confidence = min(
-            1.0,
-            max(0.0, sum(word[5] for word in words) / len(words) / 100),
-        )
+        confidence = min(1.0, max(0.0, line.confidence / 100))
         candidates.append(
             CandidateExtraction(
                 candidate_id=uuid4(),

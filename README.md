@@ -100,7 +100,7 @@ LabTrail turns that folder of PDFs into one longitudinal record that the patient
 
 | Area | What the prototype does |
 | :--- | :--- |
-| 📄 **Import** | PDF, PNG, and JPEG uploads. Native PDFs are read from their embedded text layer; scans and photos are read with OCR (deskew, lighting correction, upscaling). |
+| 📄 **Import** | PDF, PNG, and JPEG uploads. Native PDFs are read from their embedded text layer; scans and photos are read with OCR (deskew, lighting correction, upscaling), then a second pass for letterheads, side columns, and other text the first pass skips. |
 | 🪪 **Identity check** | Suggests the lab, collection date, and printed patient name; patients can verify each printed name individually or confirm all uploaded labs belong to them. |
 | ✅ **Review** | Each extracted row is shown beside its source crop for accept, correct, or reject. Identification lines (name, DOB, MRN, address) are rejected automatically and can be restored. |
 | 🧬 **Test catalog** | 191 tests from a versioned reference table, with OCR-tolerant name matching; patients can add missing test names to their own list. |
@@ -361,7 +361,7 @@ LabTrail/
 - [x] Masked source pages with patient-confirmed coverage and OCR leak check
 - [x] Encrypted send, recipient view, access code, lockout, revocation, access log
 - [x] Passphrase-encrypted record file
-- [ ] Second OCR pass for text whole-page OCR misses on scans (letterheads, side columns)
+- [x] Second OCR pass for text whole-page OCR misses on scans (letterheads, side columns)
 - [ ] Review unit-less ratio rows (e.g. `LDL / HDL 1.65`) and text results on unparsed lines
 - [ ] Recovery phrase for the record key
 - [ ] Hosted deployment with the link key in the URL fragment
@@ -383,8 +383,11 @@ known problems.
   host's servers, not in the patient's browser as the design requires.
 * **Link key placement.** The design keeps the link's key half in the URL fragment (`#`);
   Streamlit cannot read fragments, so the demo uses a query parameter.
-* **OCR coverage.** On scans and photos, text that OCR skips entirely is not in the line list
-  and would not be masked; the patient's page confirmation is the safeguard.
+* **OCR coverage.** A second pass re-reads ink the whole-page OCR pass skips (letterheads,
+  side columns, rotated margin notes, low-contrast type) and adds those lines so they can be
+  reviewed and masked. Strokes that still produce no readable line are not in
+  the line list; the patient's page confirmation remains the safeguard. A recovered line
+  whose box is too small for the REDACTED label withholds that page rather than sharing it.
 * **Barcodes and QR codes** are images, not text, and are never masked.
 * **Synthetic data only.** The benchmark uses one font and simulated scans.
 
