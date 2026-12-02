@@ -12,6 +12,12 @@ def _click(at: AppTest, label_prefix: str, index: int = 0) -> None:
     at.run(timeout=120)
 
 
+def _confirm_next_report(at: AppTest) -> None:
+    """Check the next report's printed name, then press its Confirm report button."""
+    next(box for box in at.checkbox if box.label.startswith("This name refers to me")).check()
+    _click(at, "Confirm report")
+
+
 def _visible_text(at: AppTest) -> str:
     """Every string the app rendered: markdown, captions, alerts, labels, metrics."""
     parts: list[str] = []
@@ -48,8 +54,7 @@ def test_upload_confirm_review_timeline_share(tmp_path, monkeypatch, storage) ->
     assert len(at.session_state["reports"]) == 3
 
     for _ in range(3):
-        at.checkbox[0].check()
-        _click(at, "Confirm report")
+        _confirm_next_report(at)
     assert all(r["confirmed"] for r in at.session_state["reports"].values())
 
     at.sidebar.radio[0].set_value("Review")
@@ -157,8 +162,7 @@ def test_encrypted_record_round_trip_through_the_ui() -> None:
     at = AppTest.from_file("../app.py", default_timeout=120)
     at.run()
     _click(at, "Load 3 synthetic sample reports")
-    at.checkbox[0].check()
-    _click(at, "Confirm report")
+    _confirm_next_report(at)
     at.sidebar.text_input(key="vault-save-pass").input("correct horse battery")
     at.run()
     _click(at, "Encrypt record")
@@ -182,7 +186,8 @@ def test_patient_can_confirm_all_labs_without_individual_name_checks() -> None:
     mode = next(s for s in at.selectbox if s.key == "identity-confirmation-mode")
     mode.set_value("Confirm all labs belong to me")
     at.run()
-    assert not at.checkbox
+    assert not any(box.label.startswith("This name refers to me") for box in at.checkbox)
+    assert at.button(key="bulk-confirm-reports").disabled
     assert any("will not ask you to verify the printed name" in c.value for c in at.caption)
 
     for _ in range(3):
@@ -198,8 +203,7 @@ def test_patient_can_add_a_test_name_that_persists(tmp_path, monkeypatch) -> Non
     at = AppTest.from_file("../app.py", default_timeout=120)
     at.run()
     _click(at, "Load 3 synthetic sample reports")
-    at.checkbox[0].check()
-    _click(at, "Confirm report")
+    _confirm_next_report(at)
     at.sidebar.radio[0].set_value("Review")
     at.run()
 
@@ -239,8 +243,7 @@ def test_identification_lines_are_rejected_on_upload_and_restorable(tmp_path, mo
     at.run()
     _click(at, "Load 3 synthetic sample reports")
     for _ in range(3):
-        at.checkbox[0].check()
-        _click(at, "Confirm report")
+        _confirm_next_report(at)
     candidates = at.session_state["candidates"]
     rejected = at.session_state["auto_rejected"]
     texts = {candidates[cid].raw_analyte_name: why for cid, why in rejected.items()}

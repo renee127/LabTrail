@@ -227,12 +227,275 @@ def _edge_case_details(cases: list[dict]) -> None:
             st.caption(description)
 
 
+@dataclass
+class ReportDraft:
+    """Laboratory and collection date currently shown for one unconfirmed report."""
+
+    report_id: UUID
+    report: dict
+    lab: str
+    collected: date | None
+    printed_name: str
+    name_is_mine: bool
+
+
+def _confirmation_phrase(names_required: bool) -> str:
+    return "name checked" if names_required else "all labs confirmed as yours"
+
+
+def _report_edited(draft: ReportDraft) -> bool:
+    """True when the laboratory or collection date differs from what was filled in."""
+    suggestion = draft.report["suggestion"]
+    return (
+        draft.lab.strip() != (suggestion.source_lab or "").strip()
+        or draft.collected != suggestion.collected
+    )
+
+
+def _report_confirm_refusal(draft: ReportDraft, *, names_required: bool) -> str | None:
+    """Why Confirm report would refuse this report, or None when that button would save it.
+
+    Laboratory, then collection date, then the printed name when names are confirmed
+    one report at a time. Both buttons call this, so a report one would refuse is
+    a report the other would refuse.
+    """
+    if not draft.lab.strip():
+        return "Enter the laboratory name."
+    if draft.collected is None:
+        return "Enter the collection date."
+    if names_required and not draft.name_is_mine:
+        return "Confirm the name refers to you, or remove this report."
+    return None
+
+
+def _save_confirmed_report(draft: ReportDraft, *, names_required: bool) -> None:
+    """Record one report Confirm report would accept. The caller writes the activity log."""
+    lab = draft.lab.strip()
+    draft.report["confirmed"] = {"lab": lab, "collected": draft.collected}
+    if names_required:
+        _state().confirmed_identities.add((lab, draft.printed_name))
+
+
+def _render_report_confirmation(
+    report_id: UUID, report: dict, *, names_required: bool
+) -> ReportDraft:
+    """Show one report and return the laboratory, date, and name check as they stand now.
+
+    The fields are keyed widgets, not a form. A form holds what you type until
+    that form's own button is pressed, so Confirm all reports would store the
+    original laboratory and date and drop the edits. The key is the report id,
+    so an edit stays on that report when another button reruns the page.
+    """
+    suggestion = report["suggestion"]
+    printed_name = suggestion.patient_name or "(no name found)"
+    with st.container(border=True):
+        left, right = st.columns([2, 3])
+        with left:
+            st.image(report["pages"][1], caption=f"{report['filename']} · page 1")
+        with right:
+            lab = st.text_input(
+                "Laboratory",
+                value=suggestion.source_lab or "",
+                key=f"confirm-lab-{report_id}",
+            )
+            collected = st.date_input(
+                "Collection date",
+                value=suggestion.collected,
+                format="YYYY-MM-DD",
+                key=f"confirm-date-{report_id}",
+            )
+            known = ((lab or "").strip(), printed_name) in _state().confirmed_identities
+            st.write(f"Name printed on report: **{printed_name}**")
+            name_is_mine = True
+            if names_required:
+                name_is_mine = bool(
+                    st.checkbox(
+                        "This name refers to me"
+                        + (" (confirmed before for this lab)" if known else ""),
+                        value=known,
+                        key=f"confirm-mine-{report_id}",
+                    )
+                )
+            draft = ReportDraft(
+                report_id=report_id,
+                report=report,
+                lab=lab or "",
+                collected=collected if isinstance(collected, date) else None,
+                printed_name=printed_name,
+                name_is_mine=name_is_mine,
+            )
+            if st.button("Confirm report", type="primary", key=f"confirm-report-{report_id}"):
+                reason = _report_confirm_refusal(draft, names_required=names_required)
+                if reason:
+                    st.error(reason)
+                else:
+                    _save_confirmed_report(draft, names_required=names_required)
+                    _log(
+                        f"Confirmed {report['filename']} ({draft.lab.strip()}, {draft.collected}; "
+                        f"{_confirmation_phrase(names_required)})"
+                    )
+                    st.rerun()
+    return draft
+
+
+def _bulk_confirm_reports(slot, drafts: list[ReportDraft], *, names_required: bool) -> None:
+    """Top-of-list summary and one confirmation for every report the single button would accept."""
+    ss = _state()
+    ack_key = "bulk-confirm-ack-names" if names_required else "bulk-confirm-ack-all"
+    if ss.get("bulk_confirm_reset_ack"):
+        ss[ack_key] = False
+        del ss["bulk_confirm_reset_ack"]
+
+    ready: list[ReportDraft] = []
+    blocked: list[tuple[ReportDraft, str]] = []
+    for draft in drafts:
+        reason = _report_confirm_refusal(draft, names_required=names_required)
+        if reason:
+            blocked.append((draft, reason))
+        else:
+            ready.append(draft)
+    reason_by_id = {draft.report_id: reason for draft, reason in blocked}
+    already_confirmed = sum(1 for report in ss.reports.values() if report["confirmed"])
+    edited_waiting = sum(1 for draft in drafts if _report_edited(draft))
+    review_what = (
+        "each report's laboratory, collection date, and printed name"
+        if names_required
+        else "each report's laboratory and collection date"
+    )
+
+    with slot:
+        st.subheader("Confirm all reports")
+        st.caption(
+            f"Look through the reports below and check {review_what} before you confirm. "
+            "Nothing enters your record until you confirm the report and then review each result. "
+            "Confirm all reports saves the laboratory and collection date now in the fields. "
+            "A report the Confirm report button would refuse stays unconfirmed, and the reason is listed here. "
+            "Reports you already confirmed stay confirmed."
+        )
+        if not names_required:
+            st.caption(
+                "You chose to confirm that all labs belong to you, so this step does not ask you "
+                "to verify the printed name on each report."
+            )
+        waiting_col, edited_col, blocked_col, confirmed_col = st.columns(4)
+        waiting_col.metric(
+            "Still to confirm",
+            len(drafts),
+            help="Reports on this page that are not confirmed yet.",
+        )
+        edited_col.metric(
+            "Edited",
+            edited_waiting,
+            help="Reports where the laboratory or collection date differs from what was filled in.",
+        )
+        blocked_col.metric(
+            "Will stay unconfirmed",
+            len(blocked),
+            help="Reports the Confirm report button would refuse until the laboratory, "
+            "collection date, or printed name is filled in.",
+        )
+        confirmed_col.metric(
+            "Already confirmed",
+            already_confirmed,
+            help="Reports confirmed earlier. Confirm all reports does not change them.",
+        )
+        with st.expander(f"Reports still to confirm ({len(drafts)})"):
+            st.caption(
+                "Every report still waiting, with the laboratory and collection date now in the fields. "
+                "The page image for each report is shown below."
+            )
+            st.dataframe(
+                pd.DataFrame(
+                    [
+                        {
+                            "File": draft.report["filename"],
+                            "Laboratory": draft.lab.strip() or "(enter the laboratory)",
+                            "Collection date": (
+                                str(draft.collected) if draft.collected else "(enter a date)"
+                            ),
+                            "Printed name": draft.printed_name,
+                            "Edited": "Yes" if _report_edited(draft) else "No",
+                            "Can confirm": "No" if reason_by_id.get(draft.report_id) else "Yes",
+                            "Why it stays unconfirmed": reason_by_id.get(draft.report_id) or "—",
+                        }
+                        for draft in drafts
+                    ]
+                ),
+                hide_index=True,
+                width="stretch",
+            )
+        if blocked:
+            st.markdown(
+                "**These reports will stay unconfirmed.** The Confirm report button would refuse them. "
+                "Change the fields on that report, then confirm it on its own or with Confirm all reports."
+            )
+            for draft, reason in blocked:
+                st.caption(f"{draft.report['filename']} · {draft.printed_name} — {reason}")
+        if names_required:
+            ack_label = (
+                "I have reviewed every report's laboratory, collection date, and printed name, "
+                "and I want the current field values saved."
+            )
+        else:
+            ack_label = (
+                "I have reviewed every report's laboratory and collection date, "
+                "and I want the current field values saved."
+            )
+        acknowledged = st.checkbox(ack_label, key=ack_key)
+        ready_count = len(ready)
+        button_label = (
+            f"Confirm all {_noun(ready_count, 'report')}" if ready_count else "Confirm all reports"
+        )
+        confirm = st.button(
+            button_label,
+            type="primary",
+            disabled=not (acknowledged and ready),
+            key="bulk-confirm-reports",
+        )
+        if not acknowledged:
+            st.caption(
+                "Check the box after you have reviewed every report. "
+                "The button stays disabled until you do."
+            )
+        elif not ready:
+            st.caption(
+                "Nothing can be confirmed yet. Each report is listed above with the "
+                "reason the Confirm report button would refuse it."
+            )
+        elif blocked:
+            st.caption(
+                f"{_noun(ready_count, 'report')} can be confirmed. "
+                f"{_noun(len(blocked), 'report')} will stay unconfirmed until you change "
+                f"{'it' if len(blocked) == 1 else 'them'}."
+            )
+        if confirm and acknowledged and ready:
+            when = _now()
+            edited = sum(1 for draft in ready if _report_edited(draft))
+            for draft in ready:
+                _save_confirmed_report(draft, names_required=names_required)
+            message = (
+                f"Bulk confirm: confirmed {_noun(len(ready), 'report')} "
+                f"({edited} edited; {_confirmation_phrase(names_required)}) "
+                f"at {when:%Y-%m-%d %H:%M:%S} UTC."
+            )
+            if blocked:
+                message += (
+                    f" Skipped {_noun(len(blocked), 'report')} that the Confirm report "
+                    "button would refuse."
+                )
+            message += f" Already confirmed left unchanged: {already_confirmed}."
+            _log(message, when)
+            ss["bulk_confirm_reset_ack"] = True
+            st.rerun()
+
+
 def page_upload() -> None:
     ss = _state()
     st.header("1 · Upload and confirm reports")
     st.caption(
         "Upload a PDF, PNG, or JPEG lab report. LabTrail reads the text and proposes "
-        "result rows, but nothing enters your record until you confirm the report and review each row."
+        "result rows, but nothing enters your record until you confirm the report and review each row. "
+        "You can confirm each report on its own, or confirm every ready report together."
     )
     col_a, col_b = st.columns([3, 2])
     with col_a:
@@ -286,7 +549,8 @@ def page_upload() -> None:
     st.subheader("Confirm report details")
     st.caption(
         "Check what LabTrail read from each report. You must confirm the report is yours "
-        "before its results can be reviewed."
+        "before its results can be reviewed. Confirm one report at a time, or confirm every "
+        "ready report together."
     )
     identity_mode = st.selectbox(
         "Do you want to confirm all the labs belong to you or do you want to confirm "
@@ -306,46 +570,14 @@ def page_upload() -> None:
             "will not ask you to verify the printed name on each report."
         )
 
-    for report_id, report in pending:
-        s = report["suggestion"]
-        with st.container(border=True):
-            left, right = st.columns([2, 3])
-            with left:
-                st.image(report["pages"][1], caption=f"{report['filename']} · page 1")
-            with right:
-                with st.form(f"confirm-{report_id}"):
-                    lab = st.text_input("Laboratory", value=s.source_lab or "")
-                    collected = st.date_input(
-                        "Collection date", value=s.collected or date.today(), format="YYYY-MM-DD"
-                    )
-                    printed_name = s.patient_name or "(no name found)"
-                    known = (lab, printed_name) in ss.confirmed_identities
-                    st.write(f"Name printed on report: **{printed_name}**")
-                    mine = True
-                    if confirm_names_individually:
-                        mine = st.checkbox(
-                            "This name refers to me" + (" (confirmed before for this lab)" if known else ""),
-                            value=known,
-                        )
-                    if st.form_submit_button("Confirm report", type="primary"):
-                        if not lab.strip():
-                            st.error("Enter the laboratory name.")
-                        elif not mine:
-                            st.error("Confirm the name refers to you, or remove this report.")
-                        else:
-                            report["confirmed"] = {"lab": lab.strip(), "collected": collected}
-                            if confirm_names_individually:
-                                ss.confirmed_identities.add((lab.strip(), printed_name))
-                            confirmation = (
-                                "name checked"
-                                if confirm_names_individually
-                                else "all labs confirmed as yours"
-                            )
-                            _log(
-                                f"Confirmed {report['filename']} ({lab.strip()}, {collected}; "
-                                f"{confirmation})"
-                            )
-                            st.rerun()
+    # Filled after the cards so the values are the ones in the fields now.
+    # The container itself sits above the cards.
+    bulk_slot = st.container(border=True)
+    drafts = [
+        _render_report_confirmation(report_id, report, names_required=confirm_names_individually)
+        for report_id, report in pending
+    ]
+    _bulk_confirm_reports(bulk_slot, drafts, names_required=confirm_names_individually)
 
 
 # ---------------------------------------------------------------- review
