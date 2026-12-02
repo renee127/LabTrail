@@ -21,6 +21,13 @@ from PIL import Image
 
 from labtrail_algorithms import find_duplicate_observation_groups, partition_review_queue
 from labtrail_extraction import extract_document_ocr_line_candidates
+from labtrail_reliability import (
+    REGION_CONFIDENCE_FLOOR,
+    describe_candidate_reliability,
+    extraction_activity_lines,
+    share_activity_line,
+    summarize_extraction,
+)
 from labtrail_redaction import rasterize_pdf_page, redact_source_page
 from labtrail_sharing import AccessDenied, ShareDecryptionError, ShareServer, StorageUnavailable, b64url, open_share, send_share, unb64url
 from labtrail_vault import MIN_PASSPHRASE_LENGTH, VaultError, decrypt_record, encrypt_record
@@ -119,7 +126,8 @@ def ingest(filename: str, data: bytes, mime_type: str) -> None:
     }
     for candidate in result.candidates:
         ss.candidates[candidate.candidate_id] = candidate
-    _log(f"Uploaded {filename}: {len(result.candidates)} text lines found")
+    for message in extraction_activity_lines(filename, summarize_extraction(result.candidates)):
+        _log(message)
     rejected = auto_reject_identification_lines(result, ss.custom_analytes)
     ss.auto_rejected.update(rejected)
     if rejected:
@@ -357,7 +365,7 @@ def page_review() -> None:
                     crop = _crop(report, c.page_number, c.bounding_box)
                     if crop is not None:
                         st.image(crop, caption=f"Source: page {c.page_number}")
-                    st.caption(f"OCR confidence {c.field_confidences['value']:.0%}")
+                    st.caption(describe_candidate_reliability(c.model_identifier, c.field_confidences))
                 with form_col, st.form(f"review-{c.candidate_id}"):
                     suggested = suggest_analyte_code(c.raw_analyte_name, ss.custom_analytes)
                     a, v, u, r = st.columns([3, 2, 2, 2])
@@ -629,7 +637,7 @@ def _prepare(analytes, range_start, range_end, recipient, recipient_email, valid
             page_raster=report["pages"][plan.page_number], report_id=plan.report_id,
             page_number=plan.page_number, extraction_result=report["result"],
             observations=ss.observations, grant=grant, as_of=now,
-            region_confidence_threshold=0.8, mask_padding_pixels=4,
+            region_confidence_threshold=REGION_CONFIDENCE_FLOOR, mask_padding_pixels=4,
         )
         label = f"{report['filename']} p.{plan.page_number}"
         if outcome.redacted_png:
@@ -643,7 +651,12 @@ def _prepare(analytes, range_start, range_end, recipient, recipient_email, valid
         "results": len(selection.observations), "notes": len(selection.context_notes),
     }
     ss.last_sent = None
-    _log(f"Prepared share for {recipient}: {len(selection.observations)} results")
+    _log(share_activity_line(
+        recipient,
+        results=len(selection.observations),
+        passed_pages=len(pages),
+        withheld=[(item["label"], item["reason"]) for item in withheld],
+    ))
 
 
 def _send_prepared() -> None:

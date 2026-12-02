@@ -54,6 +54,12 @@ def test_upload_confirm_review_timeline_share(tmp_path, monkeypatch, storage) ->
 
     at.sidebar.radio[0].set_value("Review")
     at.run()
+    assert any(
+        "Read by PDF text layer" in c.value and "Every row requires review" in c.value
+        for c in at.caption
+    )
+    assert any("every line requires review" in message for _when, message in at.session_state["activity"])
+    _assert_no_interpretation(at, "Review/open")
     while any(b.label == "Accept" for b in at.button):
         _click(at, "Accept")
     while any(b.label.startswith("Reject these") for b in at.button):
