@@ -109,7 +109,7 @@ LabTrail turns that folder of PDFs into one longitudinal record that the patient
 | :--- | :--- |
 | 📄 **Import** | PDF, PNG, and JPEG uploads. Native PDFs are read from their embedded text layer; scans and photos are read with OCR (deskew, lighting correction, upscaling), then a second pass for letterheads, side columns, and other text the first pass skips. |
 | 🪪 **Identity check** | Suggests the lab, collection date, and printed patient name; patients can verify each printed name individually or confirm all uploaded labs belong to them. |
-| ✅ **Review** | Each extracted row is shown beside its source crop for accept, correct, or reject, with the extraction method and per-field confidence. Identification lines (name, DOB, MRN, address) are rejected automatically and can be restored. |
+| ✅ **Review** | Each extracted row is shown beside its source crop for accept, correct, or reject, with the extraction method and per-field confidence. At the bottom, **Review all and confirm all labs** confirms every ready row after a checkbox, using the edited fields, and skips rows Accept would refuse. Identification lines (name, DOB, MRN, address) are rejected automatically and can be restored. |
 | 🧬 **Test catalog** | 191 tests from a versioned reference table, with OCR-tolerant name matching; patients can add missing test names to their own list. |
 | 📈 **Timeline** | One chart per test across labs, using versioned unit rules (e.g. glucose mmol/L → mg/dL), comparability markers, and dated context notes. Unconvertible and text results are listed, never guessed. |
 | 🔗 **Sharing** | Choose tests, dates, recipient, and expiry. Source pages are flattened with every other row masked and checked by OCR before sharing. **Send now** delivers an encrypted link plus a separate access code. |
@@ -147,7 +147,7 @@ flowchart TB
     V -->|check failed and budget remains| T
     V --> G["Human review gate<br/>source crop on every row<br/>the agent never accepts"]
     G --> C["Confirm lab, date, and name"]
-    C --> D["Patient review<br/>accept, correct, or reject"]
+    C --> D["Patient review<br/>accept, correct, or reject<br/>or confirm every ready row"]
     D --> E["Timeline"]
     D --> F["Prepare a share"]
     F --> S{"Region confidence at least 80%,<br/>page confirmed complete,<br/>and OCR leak check passes?"}
@@ -267,10 +267,16 @@ fictional labs.
 1. **Upload.** Click **Load 3 synthetic sample reports**. Choose whether to confirm each
    printed name individually or confirm that all the labs belong to you. For each report,
    check the lab and collection date, then click **Confirm report**.
-2. **Review.** Accept each result shown beside its source crop (try correcting one value
-   first). Reject the remaining header lines in bulk. Name and date lines were already
-   rejected for you; open that list to see them or restore one. Optionally confirm each page
-   is complete so it can be shared as a masked image.
+2. **Review.** Each result is shown beside its source crop. Accept or reject a row on its
+   own (try correcting one value first), or scroll to **Review all and confirm all labs**.
+   That section counts rows still waiting, rows you edited, rows with confidence under 80%,
+   unmapped analytes, and rows already rejected. Open the list to see every waiting row
+   with its edited values and source page. Check the box once you have looked at each row
+   and its source image, then confirm. Rejected rows stay rejected. A row the Accept
+   button would refuse stays waiting, with the reason listed. Reject the remaining header
+   lines in bulk. Name and date lines were already rejected for you; open that list to see
+   them or restore one. Optionally confirm each page is complete so it can be shared as a
+   masked image.
 3. **Timeline.** Choose *Glucose*: the hospital's 6.3 mmol/L is converted and plotted with
    the other labs' mg/dL values, and rows show ⚠ where the lab, unit, or reference range
    changed. Choose *Hemoglobin A1c*: the 44 mmol/mol value is listed below the chart because

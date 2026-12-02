@@ -192,6 +192,16 @@ sequenceDiagram
         W-->>UI: AcceptedObservation (AS_EXTRACTED or CORRECTED_BY_PATIENT)
     end
 
+    opt Confirm all ready rows at the bottom of Review
+        UI-->>P: Waiting, edited, confidence under 80%, unmapped, and rejected counts
+        P->>UI: Acknowledge the review, then confirm all labs
+        loop Each waiting result the Accept button would allow
+            UI->>W: accept_candidate() with the current field values
+        end
+        Note over UI: Rejected rows stay rejected. Refused rows stay waiting and are listed.
+        UI->>UI: Activity log records how many were accepted, how many were edited, and when
+    end
+
     opt Patient confirms page is complete
         UI->>W: confirm_page_coverage()
         W-->>UI: page inventory COMPLETE
@@ -217,9 +227,12 @@ sequenceDiagram
 
 **Figure 3a. One pass through the prototype.** The agent can revise a reading
 that failed a check. It cannot accept a row. Nothing enters the record without
-the patient's explicit accept or correct decision inside the loop, and a source
-page is shared only if the patient confirmed it complete and the masked image
-passes the OCR leak check.
+the patient's explicit accept, correct, or batch confirmation. Batch confirmation
+is the optional step at the bottom of Review: one acknowledgement, then the same
+`accept_candidate` call for each ready row, using the edited fields. Rejected
+rows stay rejected, and a row Accept would refuse stays waiting. A source page
+is shared only if the patient confirmed it complete and the masked image passes
+the OCR leak check.
 
 ### Sending and opening a share
 
@@ -265,7 +278,7 @@ open it either, because the other half is released only for the right email and 
 stateDiagram-v2
     state "Extracted line" as line {
         [*] --> CANDIDATE : OCR extraction
-        CANDIDATE --> ACCEPTED : patient accepts or corrects
+        CANDIDATE --> ACCEPTED : patient accepts, corrects, or confirms ready rows
         CANDIDATE --> REJECTED : patient rejects
     }
     state "Accepted observation" as obs {
@@ -318,7 +331,7 @@ Status: **Built** works end to end in the demo; **Partial** works with the state
 | FR-06 | Duplicate detection | Partial: identical files skipped with a warning; duplicate results flagged on timeline | `app.ingest`, `find_duplicate_observation_groups` | algorithms |
 | FR-07 | Comparability markers | Built | `compare_adjacent_observations`, `analyte_timeline` | algorithms, workflow, smoke |
 | FR-08 | No automatic acceptance | Built: the agent forces every row to mandatory review, including a row it revised; lines that start with an identification label (name, DOB, ID, address, contact, report dates, clinician, page footer) are rejected automatically, listed with the reason, and restorable; lines naming a known test never are | `run_extraction_agent`, `partition_review_queue`, `auto_reject_identification_lines`, Review page | agent, algorithms, workflow, smoke |
-| FR-09 | Accept, correct, reject with provenance | Built (activity log is local, not hash-chained) | `accept_candidate` | workflow, smoke |
+| FR-09 | Accept, correct, reject with provenance | Built (activity log is local, not hash-chained). Per-row Accept, correct, and Reject. At the bottom of Review, Confirm all labs runs `accept_candidate` on each waiting result after a checkbox acknowledgement, using the edited fields. Rows Accept would refuse stay waiting and are listed. Rejected rows stay rejected. One activity-log line records how many were accepted, how many of those were edited, and the time | `accept_candidate`, Review page | workflow, smoke, batch review |
 | FR-10 | Link value to source region | Built: **Source** on any timeline row shows the cropped region and whole page, or says the region is unavailable | `app._show_source` | smoke |
 | FR-11 | Context notes | Partial: create and link to analytes; no editing | Timeline page | workflow (share scoping) |
 | FR-12 | Chronological analyte view | Built | Timeline page, `analyte_timeline` | workflow, smoke |
@@ -338,7 +351,7 @@ Status: **Built** works end to end in the demo; **Partial** works with the state
 Test files: `tests/test_labtrail_algorithms.py` (algorithms), `test_labtrail_workflow.py`
 (workflow), `test_labtrail_extraction.py` (extraction), `test_labtrail_redaction.py`
 (redaction), `test_labtrail_vault.py` (vault), `test_share_payload_schema.py` and
-`test_candidate_extraction_schema.py` (schema), `test_app_smoke.py` (smoke),
+`test_candidate_extraction_schema.py` (schema), `test_app_smoke.py` (smoke), `test_batch_review.py` (batch confirm),
 `test_text_layer_and_metadata.py` (text layer), `test_labtrail_reliability.py`
 (repeatability and pass/fail verdict), `test_labtrail_agent.py` (plan, retries,
 budget, never-accept, and trace). Extraction accuracy, repeatability, and the
@@ -348,7 +361,7 @@ traces are in [agent_traces](agent_traces/).
 
 ## 7. Validation summary
 
-- **305 automated tests** (3 skipped) run on every push (GitHub Actions), including a test that
+- **358 automated tests** (3 skipped) run on every push (GitHub Actions), including a test that
   drives the real app through upload, review, timeline, redacted share, and
   encrypted save. The reliability verdict logic and the agent (plan, retry, budget,
   never-accept, trace) have their own tests. The OCR harness is not a CI job.
