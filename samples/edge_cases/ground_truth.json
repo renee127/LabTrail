@@ -1,0 +1,1560 @@
+[
+  {
+    "file": "edge_flags_columns.pdf",
+    "case_id": "flags",
+    "title": "Flag column",
+    "description": "H, L, *, HH, and LL printed between the value and the unit.",
+    "note": "Flags sit in the column the line parser already accepts: after the value and before the unit.",
+    "source_lab": "Northwind Outreach Laboratory",
+    "patient_name": "Jordan Sample",
+    "collected": "2026-02-02",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "104",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": "H",
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Potassium",
+        "value": "3.2",
+        "unit": "mmol/L",
+        "reference_interval": "3.5-5.1",
+        "flag": "L",
+        "catalog_code": "POTASSIUM"
+      },
+      {
+        "analyte": "LDL Cholesterol",
+        "value": "131",
+        "unit": "mg/dL",
+        "reference_interval": "<100",
+        "flag": "*",
+        "catalog_code": "LDL_C"
+      },
+      {
+        "analyte": "Sodium",
+        "value": "128",
+        "unit": "mmol/L",
+        "reference_interval": "135-145",
+        "flag": "LL",
+        "catalog_code": "SODIUM"
+      },
+      {
+        "analyte": "Hemoglobin",
+        "value": "17.8",
+        "unit": "g/dL",
+        "reference_interval": "12.0-16.0",
+        "flag": "HH",
+        "catalog_code": "HGB"
+      }
+    ]
+  },
+  {
+    "file": "edge_flags_trailing.pdf",
+    "case_id": "flags-trailing",
+    "title": "Flag column after the range",
+    "description": "H, L, *, HH, and LL printed after the reference range.",
+    "note": "The flag is the last column. The line parser keeps a flag only when it sits between the value and the unit, or directly after the unit and before the range.",
+    "source_lab": "Northwind Outreach Laboratory",
+    "patient_name": "Jordan Sample",
+    "collected": "2026-02-03",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "104",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": "H",
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Potassium",
+        "value": "3.2",
+        "unit": "mmol/L",
+        "reference_interval": "3.5-5.1",
+        "flag": "L",
+        "catalog_code": "POTASSIUM"
+      },
+      {
+        "analyte": "LDL Cholesterol",
+        "value": "131",
+        "unit": "mg/dL",
+        "reference_interval": "<100",
+        "flag": "*",
+        "catalog_code": "LDL_C"
+      },
+      {
+        "analyte": "Sodium",
+        "value": "128",
+        "unit": "mmol/L",
+        "reference_interval": "135-145",
+        "flag": "LL",
+        "catalog_code": "SODIUM"
+      },
+      {
+        "analyte": "Hemoglobin",
+        "value": "17.8",
+        "unit": "g/dL",
+        "reference_interval": "12.0-16.0",
+        "flag": "HH",
+        "catalog_code": "HGB"
+      }
+    ]
+  },
+  {
+    "file": "edge_no_flags.pdf",
+    "case_id": "no-flags",
+    "title": "No flag column",
+    "description": "A short panel with values, units, and ranges, and no flag column.",
+    "note": "Nothing on the row is a flag glyph. Empty flags are the printed state.",
+    "source_lab": "Northwind Outreach Laboratory",
+    "patient_name": "Jordan Sample",
+    "collected": "2026-02-04",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "97",
+        "unit": "mg/dL",
+        "reference_interval": "74-106",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Potassium",
+        "value": "4.1",
+        "unit": "mmol/L",
+        "reference_interval": "3.5-5.1",
+        "flag": null,
+        "catalog_code": "POTASSIUM"
+      },
+      {
+        "analyte": "LDL Cholesterol",
+        "value": "98",
+        "unit": "mg/dL",
+        "reference_interval": "<100",
+        "flag": null,
+        "catalog_code": "LDL_C"
+      }
+    ]
+  },
+  {
+    "file": "edge_reference_formats.pdf",
+    "case_id": "reference-formats",
+    "title": "Reference range formats",
+    "description": "Ranges as a-b, an en dash, <x, >x, \u2264, \u2265, words, and one missing range.",
+    "note": "A hyphen, an en dash, and a one-sided <, >, \u2264, or \u2265 bound are in the range pattern. A range written with the word 'to', or as words only, is not. A missing range stays empty.",
+    "source_lab": "Cedar Bench Diagnostics",
+    "patient_name": "Casey Placeholder",
+    "collected": "2026-03-01",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "97",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Potassium",
+        "value": "4.1",
+        "unit": "mmol/L",
+        "reference_interval": "3.5\u20135.1",
+        "flag": null,
+        "catalog_code": "POTASSIUM"
+      },
+      {
+        "analyte": "LDL Cholesterol",
+        "value": "131",
+        "unit": "mg/dL",
+        "reference_interval": "<100",
+        "flag": null,
+        "catalog_code": "LDL_C"
+      },
+      {
+        "analyte": "HDL Cholesterol",
+        "value": "62",
+        "unit": "mg/dL",
+        "reference_interval": ">40",
+        "flag": null,
+        "catalog_code": "HDL_C"
+      },
+      {
+        "analyte": "Vitamin D",
+        "value": "32",
+        "unit": "ng/mL",
+        "reference_interval": "\u226530",
+        "flag": null,
+        "catalog_code": "VITAMIN_D_25OH"
+      },
+      {
+        "analyte": "Creatinine",
+        "value": "0.9",
+        "unit": "mg/dL",
+        "reference_interval": "\u22641.3",
+        "flag": null,
+        "catalog_code": "CREATININE"
+      },
+      {
+        "analyte": "Sodium",
+        "value": "140",
+        "unit": "mmol/L",
+        "reference_interval": "135 to 145",
+        "flag": null,
+        "catalog_code": "SODIUM"
+      },
+      {
+        "analyte": "Calcium",
+        "value": "9.4",
+        "unit": "mg/dL",
+        "reference_interval": "See comment",
+        "flag": null,
+        "catalog_code": "CALCIUM"
+      },
+      {
+        "analyte": "Hemoglobin A1c",
+        "value": "5.4",
+        "unit": "%",
+        "reference_interval": null,
+        "flag": null,
+        "catalog_code": "HBA1C"
+      }
+    ]
+  },
+  {
+    "file": "edge_qualitative.pdf",
+    "case_id": "qualitative",
+    "title": "Qualitative results",
+    "description": "Results printed as Positive, Negative, Reactive, Nonreactive, Not detected, and Trace.",
+    "note": "The line parser accepts a numeric value only. A word in the result column does not become a value.",
+    "source_lab": "Cedar Bench Diagnostics",
+    "patient_name": "Casey Placeholder",
+    "collected": "2026-03-02",
+    "results": [
+      {
+        "analyte": "HIV Antigen/Antibody Screen",
+        "value": "Negative",
+        "unit": null,
+        "reference_interval": "Negative",
+        "flag": null,
+        "catalog_code": "HIV_AG_AB"
+      },
+      {
+        "analyte": "Hepatitis B Surface Antigen",
+        "value": "Reactive",
+        "unit": null,
+        "reference_interval": "Nonreactive",
+        "flag": null,
+        "catalog_code": "HBS_AG"
+      },
+      {
+        "analyte": "hCG (Pregnancy Qualitative)",
+        "value": "Positive",
+        "unit": null,
+        "reference_interval": "Negative",
+        "flag": null,
+        "catalog_code": "HCG_QUAL"
+      },
+      {
+        "analyte": "COVID-19 PCR",
+        "value": "Not detected",
+        "unit": null,
+        "reference_interval": "Not detected",
+        "flag": null,
+        "catalog_code": "SARS_COV_2_PCR"
+      },
+      {
+        "analyte": "Urine Protein",
+        "value": "Trace",
+        "unit": null,
+        "reference_interval": "Negative",
+        "flag": null,
+        "catalog_code": "UA_PROTEIN"
+      },
+      {
+        "analyte": "RPR (Syphilis)",
+        "value": "Nonreactive",
+        "unit": null,
+        "reference_interval": "Nonreactive",
+        "flag": null,
+        "catalog_code": "SYPHILIS_RPR"
+      }
+    ]
+  },
+  {
+    "file": "edge_inequalities.pdf",
+    "case_id": "inequalities",
+    "title": "Less-than and greater-than values",
+    "description": "Values printed with a leading sign, such as <0.01, <0.5, and >1000.",
+    "note": "A leading <, >, \u2264, or \u2265 on the value is part of the value pattern and is kept verbatim.",
+    "source_lab": "Pine Station Reference Lab",
+    "patient_name": "Morgan Demo",
+    "collected": "2026-03-11",
+    "results": [
+      {
+        "analyte": "Troponin I",
+        "value": "<0.01",
+        "unit": "ng/mL",
+        "reference_interval": "<0.04",
+        "flag": null,
+        "catalog_code": "TROPONIN_I"
+      },
+      {
+        "analyte": "Ferritin",
+        "value": ">1000",
+        "unit": "ng/mL",
+        "reference_interval": "20-300",
+        "flag": null,
+        "catalog_code": "FERRITIN"
+      },
+      {
+        "analyte": "Glucose",
+        "value": "<0.5",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "D-Dimer",
+        "value": ">1000",
+        "unit": "ng/mL",
+        "reference_interval": "<500",
+        "flag": null,
+        "catalog_code": "D_DIMER"
+      }
+    ]
+  },
+  {
+    "file": "edge_units_pine.pdf",
+    "case_id": "units-pine",
+    "title": "Unit spellings, Pine Station",
+    "description": "Glucose in mg/dL, iron in \u00b5g/dL, platelets in K/uL, and ALT in U/L.",
+    "note": "These unit tokens all match the unit pattern (a letter or \u00b5 followed by unit characters).",
+    "source_lab": "Pine Station Reference Lab",
+    "patient_name": "Morgan Demo",
+    "collected": "2026-06-01",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "104",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Iron",
+        "value": "80",
+        "unit": "\u00b5g/dL",
+        "reference_interval": "50-170",
+        "flag": null,
+        "catalog_code": "IRON"
+      },
+      {
+        "analyte": "Platelet Count",
+        "value": "210",
+        "unit": "K/uL",
+        "reference_interval": "150-400",
+        "flag": null,
+        "catalog_code": "PLT"
+      },
+      {
+        "analyte": "ALT",
+        "value": "22",
+        "unit": "U/L",
+        "reference_interval": "7-56",
+        "flag": null,
+        "catalog_code": "ALT"
+      }
+    ]
+  },
+  {
+    "file": "edge_units_cedar.pdf",
+    "case_id": "units-cedar",
+    "title": "Unit spellings, Cedar Bench",
+    "description": "The same four tests in mmol/L, mcg/dL, 10^3/uL, and IU/L.",
+    "note": "mmol/L, mcg/dL, and IU/L match the unit pattern. 10^3/uL starts with a digit, so the unit pattern does not accept that token and the row does not parse.",
+    "source_lab": "Cedar Bench Diagnostics",
+    "patient_name": "Morgan Demo",
+    "collected": "2026-06-15",
+    "results": [
+      {
+        "analyte": "Glucose, Serum",
+        "value": "5.8",
+        "unit": "mmol/L",
+        "reference_interval": "3.9-5.5",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Serum Iron",
+        "value": "80",
+        "unit": "mcg/dL",
+        "reference_interval": "50-170",
+        "flag": null,
+        "catalog_code": "IRON"
+      },
+      {
+        "analyte": "Platelet Count",
+        "value": "210",
+        "unit": "10^3/uL",
+        "reference_interval": "150-400",
+        "flag": null,
+        "catalog_code": "PLT"
+      },
+      {
+        "analyte": "Alanine Aminotransferase",
+        "value": "22",
+        "unit": "IU/L",
+        "reference_interval": "7-56",
+        "flag": null,
+        "catalog_code": "ALT"
+      }
+    ]
+  },
+  {
+    "file": "edge_aliases_north.pdf",
+    "case_id": "aliases-north",
+    "title": "Test names, North Ferry",
+    "description": "Glucose, Hemoglobin A1c, LDL Cholesterol, Thyroid Stimulating Hormone, and Hemoglobin.",
+    "note": "These are catalog names or existing aliases. The south report prints other names for the same codes.",
+    "source_lab": "North Ferry Clinic Lab",
+    "patient_name": "Riley Synthetic",
+    "collected": "2026-04-01",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "104",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Hemoglobin A1c",
+        "value": "6.1",
+        "unit": "%",
+        "reference_interval": "4.0-5.6",
+        "flag": null,
+        "catalog_code": "HBA1C"
+      },
+      {
+        "analyte": "LDL Cholesterol",
+        "value": "131",
+        "unit": "mg/dL",
+        "reference_interval": "<100",
+        "flag": null,
+        "catalog_code": "LDL_C"
+      },
+      {
+        "analyte": "Thyroid Stimulating Hormone",
+        "value": "2.4",
+        "unit": "uIU/mL",
+        "reference_interval": "0.40-4.50",
+        "flag": null,
+        "catalog_code": "TSH"
+      },
+      {
+        "analyte": "Hemoglobin",
+        "value": "13.5",
+        "unit": "g/dL",
+        "reference_interval": "12.0-16.0",
+        "flag": null,
+        "catalog_code": "HGB"
+      }
+    ]
+  },
+  {
+    "file": "edge_aliases_south.pdf",
+    "case_id": "aliases-south",
+    "title": "Test names, South Ferry",
+    "description": "The same five tests as Fasting Glucose, A1c, LDL-C, TSH, and HGB.",
+    "note": "Each printed name is an existing alias for the same catalog code as the north report.",
+    "source_lab": "South Ferry Clinic Lab",
+    "patient_name": "Riley Synthetic",
+    "collected": "2026-08-01",
+    "results": [
+      {
+        "analyte": "Fasting Glucose",
+        "value": "104",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "A1c",
+        "value": "6.1",
+        "unit": "%",
+        "reference_interval": "4.0-5.6",
+        "flag": null,
+        "catalog_code": "HBA1C"
+      },
+      {
+        "analyte": "LDL-C",
+        "value": "131",
+        "unit": "mg/dL",
+        "reference_interval": "<100",
+        "flag": null,
+        "catalog_code": "LDL_C"
+      },
+      {
+        "analyte": "TSH",
+        "value": "2.4",
+        "unit": "uIU/mL",
+        "reference_interval": "0.40-4.50",
+        "flag": null,
+        "catalog_code": "TSH"
+      },
+      {
+        "analyte": "HGB",
+        "value": "13.5",
+        "unit": "g/dL",
+        "reference_interval": "12.0-16.0",
+        "flag": null,
+        "catalog_code": "HGB"
+      }
+    ]
+  },
+  {
+    "file": "edge_multipage.pdf",
+    "case_id": "multipage",
+    "title": "Table continued on page 2",
+    "description": "A result table that starts on page 1 and continues on page 2.",
+    "note": "Each result is a complete line. Page 2 is still native text, with a continuation line at the top.",
+    "source_lab": "Lantern Field Laboratory",
+    "patient_name": "Quinn Notreal",
+    "collected": "2026-04-18",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "99",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Sodium",
+        "value": "141",
+        "unit": "mmol/L",
+        "reference_interval": "135-145",
+        "flag": null,
+        "catalog_code": "SODIUM"
+      },
+      {
+        "analyte": "Potassium",
+        "value": "4.0",
+        "unit": "mmol/L",
+        "reference_interval": "3.5-5.1",
+        "flag": null,
+        "catalog_code": "POTASSIUM"
+      },
+      {
+        "analyte": "Chloride",
+        "value": "103",
+        "unit": "mmol/L",
+        "reference_interval": "98-107",
+        "flag": null,
+        "catalog_code": "CHLORIDE"
+      },
+      {
+        "analyte": "Creatinine",
+        "value": "0.8",
+        "unit": "mg/dL",
+        "reference_interval": "0.6-1.3",
+        "flag": null,
+        "catalog_code": "CREATININE"
+      },
+      {
+        "analyte": "Calcium",
+        "value": "9.2",
+        "unit": "mg/dL",
+        "reference_interval": "8.6-10.2",
+        "flag": null,
+        "catalog_code": "CALCIUM"
+      },
+      {
+        "analyte": "ALT",
+        "value": "19",
+        "unit": "U/L",
+        "reference_interval": "7-56",
+        "flag": null,
+        "catalog_code": "ALT"
+      },
+      {
+        "analyte": "AST",
+        "value": "21",
+        "unit": "U/L",
+        "reference_interval": "10-40",
+        "flag": null,
+        "catalog_code": "AST"
+      }
+    ]
+  },
+  {
+    "file": "edge_two_column.pdf",
+    "case_id": "two-column",
+    "title": "Two columns on one baseline",
+    "description": "Two result tables side by side, each pair sharing a baseline.",
+    "note": "PDF text on one baseline becomes one line. A wide gap is split only when the text after it looks like a 'Label:' field, so the right-hand result is appended to the left-hand line.",
+    "source_lab": "Glassworks Community Lab",
+    "patient_name": "Avery Example",
+    "collected": "2026-05-02",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "104",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Potassium",
+        "value": "4.2",
+        "unit": "mmol/L",
+        "reference_interval": "3.5-5.1",
+        "flag": null,
+        "catalog_code": "POTASSIUM"
+      },
+      {
+        "analyte": "Hemoglobin",
+        "value": "13.5",
+        "unit": "g/dL",
+        "reference_interval": "12.0-16.0",
+        "flag": null,
+        "catalog_code": "HGB"
+      },
+      {
+        "analyte": "Sodium",
+        "value": "140",
+        "unit": "mmol/L",
+        "reference_interval": "135-145",
+        "flag": null,
+        "catalog_code": "SODIUM"
+      },
+      {
+        "analyte": "Creatinine",
+        "value": "0.9",
+        "unit": "mg/dL",
+        "reference_interval": "0.6-1.3",
+        "flag": null,
+        "catalog_code": "CREATININE"
+      },
+      {
+        "analyte": "LDL Cholesterol",
+        "value": "98",
+        "unit": "mg/dL",
+        "reference_interval": "<100",
+        "flag": null,
+        "catalog_code": "LDL_C"
+      }
+    ]
+  },
+  {
+    "file": "edge_wrapped.pdf",
+    "case_id": "wrapped",
+    "title": "Wrapped rows",
+    "description": "Some test names, values, and ranges are split onto their own lines.",
+    "note": "A result line has to contain the name, a numeric value, and a unit. A name alone, a value line with no letters, or a range on the next line does not reassemble.",
+    "source_lab": "Glassworks Community Lab",
+    "patient_name": "Avery Example",
+    "collected": "2026-05-03",
+    "results": [
+      {
+        "analyte": "Hemoglobin A1c",
+        "value": "6.1",
+        "unit": "%",
+        "reference_interval": "4.0-5.6",
+        "flag": null,
+        "catalog_code": "HBA1C"
+      },
+      {
+        "analyte": "Sodium",
+        "value": "140",
+        "unit": "mmol/L",
+        "reference_interval": "135-145",
+        "flag": null,
+        "catalog_code": "SODIUM"
+      },
+      {
+        "analyte": "LDL Cholesterol",
+        "value": "131",
+        "unit": "mg/dL",
+        "reference_interval": "<100",
+        "flag": null,
+        "catalog_code": "LDL_C"
+      }
+    ]
+  },
+  {
+    "file": "edge_duplicate_repeat.pdf",
+    "case_id": "duplicate",
+    "title": "Repeated glucose row",
+    "description": "Glucose is printed twice on one report, as a same-day repeat.",
+    "note": "Both printed rows are results. A note under the table has no value and unit.",
+    "source_lab": "Paper Mill Clinic Laboratory",
+    "patient_name": "Skyler Pretend",
+    "collected": "2026-05-09",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "104",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": "H",
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Glucose",
+        "value": "99",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      }
+    ]
+  },
+  {
+    "file": "edge_unknown_tests.pdf",
+    "case_id": "unknown",
+    "title": "Tests that are not in the catalog",
+    "description": "Homocysteine, methylmalonic acid, and lead whole blood are not catalog names.",
+    "note": "The rows are ordinary numeric lines. None of the printed names is in the test catalog, so no code is suggested.",
+    "source_lab": "Paper Mill Clinic Laboratory",
+    "patient_name": "Skyler Pretend",
+    "collected": "2026-05-10",
+    "results": [
+      {
+        "analyte": "Homocysteine",
+        "value": "11.2",
+        "unit": "umol/L",
+        "reference_interval": "5.0-15.0",
+        "flag": null,
+        "catalog_code": null
+      },
+      {
+        "analyte": "Methylmalonic Acid",
+        "value": "180",
+        "unit": "nmol/L",
+        "reference_interval": "0-400",
+        "flag": null,
+        "catalog_code": null
+      },
+      {
+        "analyte": "Lead Whole Blood",
+        "value": "2.1",
+        "unit": "ug/dL",
+        "reference_interval": "<3.5",
+        "flag": null,
+        "catalog_code": null
+      }
+    ]
+  },
+  {
+    "file": "edge_amended.pdf",
+    "case_id": "amended",
+    "title": "Amended copy",
+    "description": "An amended report that also prints the superseded glucose value in a sentence.",
+    "note": "The table row is the replacement value. The sentence under it also contains a number and a unit, so the line parser treats that sentence as another result row.",
+    "source_lab": "Amended Copy Laboratory",
+    "patient_name": "Rowan Faux",
+    "collected": "2026-05-20",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "99",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      }
+    ]
+  },
+  {
+    "file": "edge_long_panel.pdf",
+    "case_id": "long-panel",
+    "title": "Long result list",
+    "description": "One native-text page with 28 result rows.",
+    "note": "Every row is a single complete line in catalog naming, so length alone is the variation.",
+    "source_lab": "Longlist Panel Laboratory",
+    "patient_name": "Parker Mock",
+    "collected": "2026-05-01",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "96",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Sodium",
+        "value": "140",
+        "unit": "mmol/L",
+        "reference_interval": "135-145",
+        "flag": null,
+        "catalog_code": "SODIUM"
+      },
+      {
+        "analyte": "Potassium",
+        "value": "4.2",
+        "unit": "mmol/L",
+        "reference_interval": "3.5-5.1",
+        "flag": null,
+        "catalog_code": "POTASSIUM"
+      },
+      {
+        "analyte": "Chloride",
+        "value": "102",
+        "unit": "mmol/L",
+        "reference_interval": "98-107",
+        "flag": null,
+        "catalog_code": "CHLORIDE"
+      },
+      {
+        "analyte": "Carbon Dioxide (Bicarbonate)",
+        "value": "25",
+        "unit": "mmol/L",
+        "reference_interval": "22-29",
+        "flag": null,
+        "catalog_code": "CO2"
+      },
+      {
+        "analyte": "Blood Urea Nitrogen",
+        "value": "14",
+        "unit": "mg/dL",
+        "reference_interval": "7-20",
+        "flag": null,
+        "catalog_code": "BUN"
+      },
+      {
+        "analyte": "Creatinine",
+        "value": "0.9",
+        "unit": "mg/dL",
+        "reference_interval": "0.6-1.3",
+        "flag": null,
+        "catalog_code": "CREATININE"
+      },
+      {
+        "analyte": "Calcium",
+        "value": "9.4",
+        "unit": "mg/dL",
+        "reference_interval": "8.6-10.2",
+        "flag": null,
+        "catalog_code": "CALCIUM"
+      },
+      {
+        "analyte": "Total Protein",
+        "value": "7.1",
+        "unit": "g/dL",
+        "reference_interval": "6.0-8.3",
+        "flag": null,
+        "catalog_code": "TOTAL_PROTEIN"
+      },
+      {
+        "analyte": "Albumin",
+        "value": "4.4",
+        "unit": "g/dL",
+        "reference_interval": "3.5-5.2",
+        "flag": null,
+        "catalog_code": "ALBUMIN"
+      },
+      {
+        "analyte": "Total Bilirubin",
+        "value": "0.6",
+        "unit": "mg/dL",
+        "reference_interval": "0.2-1.2",
+        "flag": null,
+        "catalog_code": "BILIRUBIN_TOTAL"
+      },
+      {
+        "analyte": "Alkaline Phosphatase",
+        "value": "72",
+        "unit": "U/L",
+        "reference_interval": "40-129",
+        "flag": null,
+        "catalog_code": "ALP"
+      },
+      {
+        "analyte": "Aspartate Aminotransferase",
+        "value": "18",
+        "unit": "U/L",
+        "reference_interval": "10-40",
+        "flag": null,
+        "catalog_code": "AST"
+      },
+      {
+        "analyte": "Alanine Aminotransferase",
+        "value": "22",
+        "unit": "U/L",
+        "reference_interval": "7-56",
+        "flag": null,
+        "catalog_code": "ALT"
+      },
+      {
+        "analyte": "Total Cholesterol",
+        "value": "188",
+        "unit": "mg/dL",
+        "reference_interval": "<200",
+        "flag": null,
+        "catalog_code": "CHOL_TOTAL"
+      },
+      {
+        "analyte": "Triglycerides",
+        "value": "140",
+        "unit": "mg/dL",
+        "reference_interval": "<150",
+        "flag": null,
+        "catalog_code": "TRIGLYCERIDES"
+      },
+      {
+        "analyte": "HDL Cholesterol",
+        "value": "62",
+        "unit": "mg/dL",
+        "reference_interval": ">40",
+        "flag": null,
+        "catalog_code": "HDL_C"
+      },
+      {
+        "analyte": "LDL Cholesterol",
+        "value": "98",
+        "unit": "mg/dL",
+        "reference_interval": "<100",
+        "flag": null,
+        "catalog_code": "LDL_C"
+      },
+      {
+        "analyte": "Hemoglobin",
+        "value": "13.5",
+        "unit": "g/dL",
+        "reference_interval": "12.0-16.0",
+        "flag": null,
+        "catalog_code": "HGB"
+      },
+      {
+        "analyte": "Hematocrit",
+        "value": "41.2",
+        "unit": "%",
+        "reference_interval": "36.0-46.0",
+        "flag": null,
+        "catalog_code": "HCT"
+      },
+      {
+        "analyte": "White Blood Cell Count",
+        "value": "7.2",
+        "unit": "K/uL",
+        "reference_interval": "4.0-11.0",
+        "flag": null,
+        "catalog_code": "WBC"
+      },
+      {
+        "analyte": "Red Blood Cell Count",
+        "value": "4.70",
+        "unit": "M/uL",
+        "reference_interval": "4.20-5.80",
+        "flag": null,
+        "catalog_code": "RBC"
+      },
+      {
+        "analyte": "Platelet Count",
+        "value": "210",
+        "unit": "K/uL",
+        "reference_interval": "150-400",
+        "flag": null,
+        "catalog_code": "PLT"
+      },
+      {
+        "analyte": "Mean Corpuscular Volume",
+        "value": "88",
+        "unit": "fL",
+        "reference_interval": "80-100",
+        "flag": null,
+        "catalog_code": "MCV"
+      },
+      {
+        "analyte": "Thyroid Stimulating Hormone",
+        "value": "2.1",
+        "unit": "uIU/mL",
+        "reference_interval": "0.40-4.50",
+        "flag": null,
+        "catalog_code": "TSH"
+      },
+      {
+        "analyte": "Ferritin",
+        "value": "80",
+        "unit": "ng/mL",
+        "reference_interval": "20-300",
+        "flag": null,
+        "catalog_code": "FERRITIN"
+      },
+      {
+        "analyte": "Vitamin B12 (Cyanocobalamin)",
+        "value": "450",
+        "unit": "pg/mL",
+        "reference_interval": "200-900",
+        "flag": null,
+        "catalog_code": "B12"
+      },
+      {
+        "analyte": "Folate (Vitamin B9)",
+        "value": "12.4",
+        "unit": "ng/mL",
+        "reference_interval": "3.0-20.0",
+        "flag": null,
+        "catalog_code": "FOLATE"
+      }
+    ]
+  },
+  {
+    "file": "edge_empty_page.pdf",
+    "case_id": "empty-page",
+    "title": "Page with no results",
+    "description": "A header, a line that says this page lists no results, and a page footer.",
+    "note": "There is no result row. The footer 'Page 1 of 1' can parse as a value and a unit, and the identification rule then rejects it as a page footer before review.",
+    "source_lab": "Blank Page Laboratory",
+    "patient_name": "Taylor Specimen",
+    "collected": "2026-01-15",
+    "results": []
+  },
+  {
+    "file": "edge_special_units.pdf",
+    "case_id": "special-units",
+    "title": "Superscripts and Greek letters",
+    "description": "Units with \u00b5, \u03bc, \u00b5g, superscripts, a multiplication sign, and m\u00b2.",
+    "note": "\u00b5, \u03bc, and \u00b5g are allowed at the start of a unit. A unit that starts with \u00d7, or a unit split by a space before m\u00b2, does not stay one token.",
+    "source_lab": "Glyph Unit Laboratory",
+    "patient_name": "Jamie Nowhere",
+    "collected": "2026-06-20",
+    "results": [
+      {
+        "analyte": "TSH",
+        "value": "2.4",
+        "unit": "\u00b5IU/mL",
+        "reference_interval": "0.40-4.50",
+        "flag": null,
+        "catalog_code": "TSH"
+      },
+      {
+        "analyte": "Iron",
+        "value": "80",
+        "unit": "\u00b5g/dL",
+        "reference_interval": "50-170",
+        "flag": null,
+        "catalog_code": "IRON"
+      },
+      {
+        "analyte": "Free T4",
+        "value": "1.1",
+        "unit": "\u03bcg/dL",
+        "reference_interval": "0.8-1.8",
+        "flag": null,
+        "catalog_code": "FREE_T4"
+      },
+      {
+        "analyte": "White Blood Cell Count",
+        "value": "7.2",
+        "unit": "\u00d710\u00b3/\u00b5L",
+        "reference_interval": "4.0-11.0",
+        "flag": null,
+        "catalog_code": "WBC"
+      },
+      {
+        "analyte": "Red Blood Cell Count",
+        "value": "4.70",
+        "unit": "\u00d710\u2076/\u00b5L",
+        "reference_interval": "4.2-5.8",
+        "flag": null,
+        "catalog_code": "RBC"
+      },
+      {
+        "analyte": "Vitamin D",
+        "value": "32",
+        "unit": "ng/mL",
+        "reference_interval": "30-100",
+        "flag": null,
+        "catalog_code": "VITAMIN_D_25OH"
+      },
+      {
+        "analyte": "Estimated GFR",
+        "value": "90",
+        "unit": "mL/min/1.73 m\u00b2",
+        "reference_interval": "\u226560",
+        "flag": null,
+        "catalog_code": null
+      }
+    ]
+  },
+  {
+    "file": "edge_date_iso.pdf",
+    "case_id": "date-iso",
+    "title": "ISO collection date",
+    "description": "Collection date printed as 2026-04-02.",
+    "note": "The collection line is a form the date suggester accepts, and it is not split into a value and a unit.",
+    "source_lab": "Calendar Format Laboratory",
+    "patient_name": "Jordan Sample",
+    "collected": "2026-04-02",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "97",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      }
+    ]
+  },
+  {
+    "file": "edge_date_month_name.pdf",
+    "case_id": "date-month-name",
+    "title": "Month-name collection date",
+    "description": "Collection date printed as March 17, 2026.",
+    "note": "The collection line is a form the date suggester accepts, and it is not split into a value and a unit.",
+    "source_lab": "Calendar Format Laboratory",
+    "patient_name": "Jordan Sample",
+    "collected": "2026-03-17",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "101",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      }
+    ]
+  },
+  {
+    "file": "edge_date_dmy.pdf",
+    "case_id": "date-dmy",
+    "title": "Day-month-year collection date",
+    "description": "Collection date printed as 17/04/2026.",
+    "note": "The collection line is a form the date suggester accepts, and it is not split into a value and a unit.",
+    "source_lab": "Calendar Format Laboratory",
+    "patient_name": "Jordan Sample",
+    "collected": "2026-04-17",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "88",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      }
+    ]
+  },
+  {
+    "file": "edge_date_ambiguous.pdf",
+    "case_id": "date-ambiguous",
+    "title": "Ambiguous numeric collection date",
+    "description": "Collection date printed as 05/06/2026, which could be read in either order.",
+    "note": "Day and month are both 12 or under, so 05/06/2026 is left for the patient to enter.",
+    "source_lab": "Calendar Format Laboratory",
+    "patient_name": "Jordan Sample",
+    "collected": null,
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "95",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      }
+    ],
+    "printed_date": "05/06/2026"
+  },
+  {
+    "file": "edge_date_missing.pdf",
+    "case_id": "date-missing",
+    "title": "No collection date",
+    "description": "A result row and a patient line, with no collection date printed.",
+    "note": "There is no collection line, so the suggestion stays empty.",
+    "source_lab": "Calendar Format Laboratory",
+    "patient_name": "Jordan Sample",
+    "collected": null,
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "102",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      }
+    ]
+  },
+  {
+    "file": "edge_header_formal.pdf",
+    "case_id": "header-formal",
+    "title": "Formal header labels",
+    "description": "Patient Name, MRN, accession, and DOB labels on one synthetic header.",
+    "note": "Patient Name is a label the suggester accepts. MRN, accession, and DOB are identification lines. Collected: 02 Apr 2026 is split into a value and the month name, so the year drops off and no date is suggested.",
+    "source_lab": "Header Style Laboratory",
+    "patient_name": "Alex Q. Fiction",
+    "collected": null,
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "97",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      }
+    ],
+    "printed_date": "02 Apr 2026"
+  },
+  {
+    "file": "edge_header_specimen_for.pdf",
+    "case_id": "header-specimen",
+    "title": "Name under a different label",
+    "description": "The name sits after 'Specimen for:', beside an ID that is not labeled MRN.",
+    "note": "The name suggester looks for Patient, Name, or a salutation. 'Specimen for:' is none of those.",
+    "source_lab": "Header Style Laboratory",
+    "patient_name": null,
+    "collected": "2026-08-19",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "97",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      }
+    ],
+    "printed_name": "Demo Patient Zero"
+  },
+  {
+    "file": "edge_mixed_native_scan.pdf",
+    "case_id": "mixed",
+    "title": "Native text plus a scanned page",
+    "description": "Page 1 is native text. Page 2 is a skewed, noisy scan of the rest of the table.",
+    "note": "Page 1 is a text layer. Page 2 is an embedded JPEG with no text layer, so that page is OCR. The JPEG is that scanned page by itself.",
+    "source_lab": "Lantern Field Laboratory",
+    "patient_name": "Quinn Notreal",
+    "collected": "2026-04-18",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "108",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Sodium",
+        "value": "139",
+        "unit": "mmol/L",
+        "reference_interval": "135-145",
+        "flag": null,
+        "catalog_code": "SODIUM"
+      },
+      {
+        "analyte": "Potassium",
+        "value": "3.9",
+        "unit": "mmol/L",
+        "reference_interval": "3.5-5.1",
+        "flag": null,
+        "catalog_code": "POTASSIUM"
+      },
+      {
+        "analyte": "Chloride",
+        "value": "101",
+        "unit": "mmol/L",
+        "reference_interval": "98-107",
+        "flag": null,
+        "catalog_code": "CHLORIDE"
+      },
+      {
+        "analyte": "Creatinine",
+        "value": "0.8",
+        "unit": "mg/dL",
+        "reference_interval": "0.6-1.3",
+        "flag": null,
+        "catalog_code": "CREATININE"
+      },
+      {
+        "analyte": "Calcium",
+        "value": "9.1",
+        "unit": "mg/dL",
+        "reference_interval": "8.6-10.2",
+        "flag": null,
+        "catalog_code": "CALCIUM"
+      },
+      {
+        "analyte": "ALT",
+        "value": "27",
+        "unit": "U/L",
+        "reference_interval": "7-56",
+        "flag": null,
+        "catalog_code": "ALT"
+      },
+      {
+        "analyte": "AST",
+        "value": "23",
+        "unit": "U/L",
+        "reference_interval": "10-40",
+        "flag": null,
+        "catalog_code": "AST"
+      }
+    ]
+  },
+  {
+    "file": "edge_mixed_scan_page.jpg",
+    "case_id": "mixed",
+    "title": "Native text plus a scanned page",
+    "description": "The scanned continuation page on its own.",
+    "note": "Page 1 is a text layer. Page 2 is an embedded JPEG with no text layer, so that page is OCR. The JPEG is that scanned page by itself.",
+    "source_lab": "Lantern Field Laboratory",
+    "patient_name": "Quinn Notreal",
+    "collected": "2026-04-18",
+    "results": [
+      {
+        "analyte": "Creatinine",
+        "value": "0.8",
+        "unit": "mg/dL",
+        "reference_interval": "0.6-1.3",
+        "flag": null,
+        "catalog_code": "CREATININE"
+      },
+      {
+        "analyte": "Calcium",
+        "value": "9.1",
+        "unit": "mg/dL",
+        "reference_interval": "8.6-10.2",
+        "flag": null,
+        "catalog_code": "CALCIUM"
+      },
+      {
+        "analyte": "ALT",
+        "value": "27",
+        "unit": "U/L",
+        "reference_interval": "7-56",
+        "flag": null,
+        "catalog_code": "ALT"
+      },
+      {
+        "analyte": "AST",
+        "value": "23",
+        "unit": "U/L",
+        "reference_interval": "10-40",
+        "flag": null,
+        "catalog_code": "AST"
+      }
+    ]
+  },
+  {
+    "file": "edge_phone_photo.jpg",
+    "case_id": "phone-photo",
+    "title": "Phone-photo style page",
+    "description": "A rotated, shaded, noisy photo of a four-row panel, as a JPEG and as an image-only PDF.",
+    "note": "The JPEG and the PDF contain the same degraded picture and no text layer. Deskew, lighting correction, and OCR are the only read. Seed 20260305.",
+    "source_lab": "Glassworks Community Lab",
+    "patient_name": "Riley Synthetic",
+    "collected": "2026-07-14",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "110",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Hemoglobin A1c",
+        "value": "5.8",
+        "unit": "%",
+        "reference_interval": "4.0-5.6",
+        "flag": null,
+        "catalog_code": "HBA1C"
+      },
+      {
+        "analyte": "LDL Cholesterol",
+        "value": "118",
+        "unit": "mg/dL",
+        "reference_interval": "<100",
+        "flag": null,
+        "catalog_code": "LDL_C"
+      },
+      {
+        "analyte": "TSH",
+        "value": "1.8",
+        "unit": "uIU/mL",
+        "reference_interval": "0.40-4.50",
+        "flag": null,
+        "catalog_code": "TSH"
+      }
+    ]
+  },
+  {
+    "file": "edge_phone_photo.pdf",
+    "case_id": "phone-photo",
+    "title": "Phone-photo style page",
+    "description": "A rotated, shaded, noisy photo of a four-row panel, as a JPEG and as an image-only PDF.",
+    "note": "The JPEG and the PDF contain the same degraded picture and no text layer. Deskew, lighting correction, and OCR are the only read. Seed 20260305.",
+    "source_lab": "Glassworks Community Lab",
+    "patient_name": "Riley Synthetic",
+    "collected": "2026-07-14",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "110",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Hemoglobin A1c",
+        "value": "5.8",
+        "unit": "%",
+        "reference_interval": "4.0-5.6",
+        "flag": null,
+        "catalog_code": "HBA1C"
+      },
+      {
+        "analyte": "LDL Cholesterol",
+        "value": "118",
+        "unit": "mg/dL",
+        "reference_interval": "<100",
+        "flag": null,
+        "catalog_code": "LDL_C"
+      },
+      {
+        "analyte": "TSH",
+        "value": "1.8",
+        "unit": "uIU/mL",
+        "reference_interval": "0.40-4.50",
+        "flag": null,
+        "catalog_code": "TSH"
+      }
+    ]
+  },
+  {
+    "file": "edge_flatbed_scan.jpg",
+    "case_id": "flatbed-scan",
+    "title": "Noisy flatbed scan",
+    "description": "A skewed, blurry, noisy grayscale scan of a four-row panel.",
+    "note": "Simulated flatbed scan. No text layer. Seed 20260307.",
+    "source_lab": "Red Kettle Outreach Lab",
+    "patient_name": "Quinn Notreal",
+    "collected": "2026-07-21",
+    "results": [
+      {
+        "analyte": "Sodium",
+        "value": "138",
+        "unit": "mmol/L",
+        "reference_interval": "135-145",
+        "flag": null,
+        "catalog_code": "SODIUM"
+      },
+      {
+        "analyte": "Potassium",
+        "value": "4.0",
+        "unit": "mmol/L",
+        "reference_interval": "3.5-5.1",
+        "flag": null,
+        "catalog_code": "POTASSIUM"
+      },
+      {
+        "analyte": "Creatinine",
+        "value": "1.0",
+        "unit": "mg/dL",
+        "reference_interval": "0.6-1.3",
+        "flag": null,
+        "catalog_code": "CREATININE"
+      },
+      {
+        "analyte": "Hemoglobin",
+        "value": "14.1",
+        "unit": "g/dL",
+        "reference_interval": "12.0-16.0",
+        "flag": null,
+        "catalog_code": "HGB"
+      }
+    ]
+  },
+  {
+    "file": "edge_handwritten_margin.pdf",
+    "case_id": "handwritten",
+    "title": "Pen-style margin note",
+    "description": "A typed table plus a jittered pen-style note in the margin, as a PDF and as a PNG.",
+    "note": "The table is PDF text. The note is an image of jittered letters, not text, reading 'repeat copy \u2014 synthetic'. The PNG is a raster of the whole page, so both the table and the note go through OCR.",
+    "source_lab": "Margin Note Diagnostics",
+    "patient_name": "Avery Example",
+    "collected": "2026-03-02",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "101",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Hemoglobin A1c",
+        "value": "5.7",
+        "unit": "%",
+        "reference_interval": "4.0-5.6",
+        "flag": null,
+        "catalog_code": "HBA1C"
+      },
+      {
+        "analyte": "ALT",
+        "value": "24",
+        "unit": "U/L",
+        "reference_interval": "7-56",
+        "flag": null,
+        "catalog_code": "ALT"
+      }
+    ]
+  },
+  {
+    "file": "edge_handwritten_margin.png",
+    "case_id": "handwritten",
+    "title": "Pen-style margin note",
+    "description": "A typed table plus a jittered pen-style note in the margin, as a PDF and as a PNG.",
+    "note": "The table is PDF text. The note is an image of jittered letters, not text, reading 'repeat copy \u2014 synthetic'. The PNG is a raster of the whole page, so both the table and the note go through OCR.",
+    "source_lab": "Margin Note Diagnostics",
+    "patient_name": "Avery Example",
+    "collected": "2026-03-02",
+    "results": [
+      {
+        "analyte": "Glucose",
+        "value": "101",
+        "unit": "mg/dL",
+        "reference_interval": "70-99",
+        "flag": null,
+        "catalog_code": "GLUCOSE"
+      },
+      {
+        "analyte": "Hemoglobin A1c",
+        "value": "5.7",
+        "unit": "%",
+        "reference_interval": "4.0-5.6",
+        "flag": null,
+        "catalog_code": "HBA1C"
+      },
+      {
+        "analyte": "ALT",
+        "value": "24",
+        "unit": "U/L",
+        "reference_interval": "7-56",
+        "flag": null,
+        "catalog_code": "ALT"
+      }
+    ]
+  }
+]

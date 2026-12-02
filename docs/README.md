@@ -6,6 +6,7 @@
 | [What is built](implementation.md) | The working prototype: component, class, sequence, and state diagrams; changes from the design report and why; requirement-by-requirement coverage; validation and limitations. |
 | [Project reference](project_reference.md) | One-page rules of the project: workflow, trust zones, security and privacy rules, non-negotiable behavior, and verification gates. Also used as context for AI-assisted work. |
 | [Benchmark results](benchmark_results.md) | Current extraction accuracy per condition, with every miss listed. The harness calls the extraction agent. |
+| [Edge-case results](edge_case_results.md) | Expected versus actual for the synthetic edge-case reports, including partial reads and misses. |
 | [Agent traces](agent_traces/) | Example traces from the synthetic samples: plan, steps, checks, retries, and stop reason. |
 | [Benchmark baseline](benchmark_baseline.md) | The same benchmark before the OCR improvements, for comparison. |
 | [Archive](archive/) | Earlier drafts kept for history; each has been superseded. |

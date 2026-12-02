@@ -1,0 +1,344 @@
+[
+  {
+    "id": "flags",
+    "title": "Flag column",
+    "description": "H, L, *, HH, and LL printed between the value and the unit.",
+    "files": [
+      {
+        "file": "edge_flags_columns.pdf",
+        "label": "Load edge_flags_columns.pdf"
+      }
+    ]
+  },
+  {
+    "id": "flags-trailing",
+    "title": "Flag column after the range",
+    "description": "H, L, *, HH, and LL printed after the reference range.",
+    "files": [
+      {
+        "file": "edge_flags_trailing.pdf",
+        "label": "Load edge_flags_trailing.pdf"
+      }
+    ]
+  },
+  {
+    "id": "no-flags",
+    "title": "No flag column",
+    "description": "A short panel with values, units, and ranges, and no flag column.",
+    "files": [
+      {
+        "file": "edge_no_flags.pdf",
+        "label": "Load edge_no_flags.pdf"
+      }
+    ]
+  },
+  {
+    "id": "reference-formats",
+    "title": "Reference range formats",
+    "description": "Ranges as a-b, an en dash, <x, >x, \u2264, \u2265, words, and one missing range.",
+    "files": [
+      {
+        "file": "edge_reference_formats.pdf",
+        "label": "Load edge_reference_formats.pdf"
+      }
+    ]
+  },
+  {
+    "id": "qualitative",
+    "title": "Qualitative results",
+    "description": "Results printed as Positive, Negative, Reactive, Nonreactive, Not detected, and Trace.",
+    "files": [
+      {
+        "file": "edge_qualitative.pdf",
+        "label": "Load edge_qualitative.pdf"
+      }
+    ]
+  },
+  {
+    "id": "inequalities",
+    "title": "Less-than and greater-than values",
+    "description": "Values printed with a leading sign, such as <0.01, <0.5, and >1000.",
+    "files": [
+      {
+        "file": "edge_inequalities.pdf",
+        "label": "Load edge_inequalities.pdf"
+      }
+    ]
+  },
+  {
+    "id": "units-pine",
+    "title": "Unit spellings, Pine Station",
+    "description": "Glucose in mg/dL, iron in \u00b5g/dL, platelets in K/uL, and ALT in U/L.",
+    "files": [
+      {
+        "file": "edge_units_pine.pdf",
+        "label": "Load edge_units_pine.pdf"
+      }
+    ]
+  },
+  {
+    "id": "units-cedar",
+    "title": "Unit spellings, Cedar Bench",
+    "description": "The same four tests in mmol/L, mcg/dL, 10^3/uL, and IU/L.",
+    "files": [
+      {
+        "file": "edge_units_cedar.pdf",
+        "label": "Load edge_units_cedar.pdf"
+      }
+    ]
+  },
+  {
+    "id": "aliases-north",
+    "title": "Test names, North Ferry",
+    "description": "Glucose, Hemoglobin A1c, LDL Cholesterol, Thyroid Stimulating Hormone, and Hemoglobin.",
+    "files": [
+      {
+        "file": "edge_aliases_north.pdf",
+        "label": "Load edge_aliases_north.pdf"
+      }
+    ]
+  },
+  {
+    "id": "aliases-south",
+    "title": "Test names, South Ferry",
+    "description": "The same five tests as Fasting Glucose, A1c, LDL-C, TSH, and HGB.",
+    "files": [
+      {
+        "file": "edge_aliases_south.pdf",
+        "label": "Load edge_aliases_south.pdf"
+      }
+    ]
+  },
+  {
+    "id": "multipage",
+    "title": "Table continued on page 2",
+    "description": "A result table that starts on page 1 and continues on page 2.",
+    "files": [
+      {
+        "file": "edge_multipage.pdf",
+        "label": "Load edge_multipage.pdf"
+      }
+    ]
+  },
+  {
+    "id": "two-column",
+    "title": "Two columns on one baseline",
+    "description": "Two result tables side by side, each pair sharing a baseline.",
+    "files": [
+      {
+        "file": "edge_two_column.pdf",
+        "label": "Load edge_two_column.pdf"
+      }
+    ]
+  },
+  {
+    "id": "wrapped",
+    "title": "Wrapped rows",
+    "description": "Some test names, values, and ranges are split onto their own lines.",
+    "files": [
+      {
+        "file": "edge_wrapped.pdf",
+        "label": "Load edge_wrapped.pdf"
+      }
+    ]
+  },
+  {
+    "id": "duplicate",
+    "title": "Repeated glucose row",
+    "description": "Glucose is printed twice on one report, as a same-day repeat.",
+    "files": [
+      {
+        "file": "edge_duplicate_repeat.pdf",
+        "label": "Load edge_duplicate_repeat.pdf"
+      }
+    ]
+  },
+  {
+    "id": "unknown",
+    "title": "Tests that are not in the catalog",
+    "description": "Homocysteine, methylmalonic acid, and lead whole blood are not catalog names.",
+    "files": [
+      {
+        "file": "edge_unknown_tests.pdf",
+        "label": "Load edge_unknown_tests.pdf"
+      }
+    ]
+  },
+  {
+    "id": "amended",
+    "title": "Amended copy",
+    "description": "An amended report that also prints the superseded glucose value in a sentence.",
+    "files": [
+      {
+        "file": "edge_amended.pdf",
+        "label": "Load edge_amended.pdf"
+      }
+    ]
+  },
+  {
+    "id": "long-panel",
+    "title": "Long result list",
+    "description": "One native-text page with 28 result rows.",
+    "files": [
+      {
+        "file": "edge_long_panel.pdf",
+        "label": "Load edge_long_panel.pdf"
+      }
+    ]
+  },
+  {
+    "id": "empty-page",
+    "title": "Page with no results",
+    "description": "A header, a line that says this page lists no results, and a page footer.",
+    "files": [
+      {
+        "file": "edge_empty_page.pdf",
+        "label": "Load edge_empty_page.pdf"
+      }
+    ]
+  },
+  {
+    "id": "special-units",
+    "title": "Superscripts and Greek letters",
+    "description": "Units with \u00b5, \u03bc, \u00b5g, superscripts, a multiplication sign, and m\u00b2.",
+    "files": [
+      {
+        "file": "edge_special_units.pdf",
+        "label": "Load edge_special_units.pdf"
+      }
+    ]
+  },
+  {
+    "id": "date-iso",
+    "title": "ISO collection date",
+    "description": "Collection date printed as 2026-04-02.",
+    "files": [
+      {
+        "file": "edge_date_iso.pdf",
+        "label": "Load edge_date_iso.pdf"
+      }
+    ]
+  },
+  {
+    "id": "date-month-name",
+    "title": "Month-name collection date",
+    "description": "Collection date printed as March 17, 2026.",
+    "files": [
+      {
+        "file": "edge_date_month_name.pdf",
+        "label": "Load edge_date_month_name.pdf"
+      }
+    ]
+  },
+  {
+    "id": "date-dmy",
+    "title": "Day-month-year collection date",
+    "description": "Collection date printed as 17/04/2026.",
+    "files": [
+      {
+        "file": "edge_date_dmy.pdf",
+        "label": "Load edge_date_dmy.pdf"
+      }
+    ]
+  },
+  {
+    "id": "date-ambiguous",
+    "title": "Ambiguous numeric collection date",
+    "description": "Collection date printed as 05/06/2026, which could be read in either order.",
+    "files": [
+      {
+        "file": "edge_date_ambiguous.pdf",
+        "label": "Load edge_date_ambiguous.pdf"
+      }
+    ]
+  },
+  {
+    "id": "date-missing",
+    "title": "No collection date",
+    "description": "A result row and a patient line, with no collection date printed.",
+    "files": [
+      {
+        "file": "edge_date_missing.pdf",
+        "label": "Load edge_date_missing.pdf"
+      }
+    ]
+  },
+  {
+    "id": "header-formal",
+    "title": "Formal header labels",
+    "description": "Patient Name, MRN, accession, and DOB labels on one synthetic header.",
+    "files": [
+      {
+        "file": "edge_header_formal.pdf",
+        "label": "Load edge_header_formal.pdf"
+      }
+    ]
+  },
+  {
+    "id": "header-specimen",
+    "title": "Name under a different label",
+    "description": "The name sits after 'Specimen for:', beside an ID that is not labeled MRN.",
+    "files": [
+      {
+        "file": "edge_header_specimen_for.pdf",
+        "label": "Load edge_header_specimen_for.pdf"
+      }
+    ]
+  },
+  {
+    "id": "mixed",
+    "title": "Native text plus a scanned page",
+    "description": "Page 1 is native text. Page 2 is a skewed, noisy scan of the rest of the table.",
+    "files": [
+      {
+        "file": "edge_mixed_native_scan.pdf",
+        "label": "Load edge_mixed_native_scan.pdf"
+      },
+      {
+        "file": "edge_mixed_scan_page.jpg",
+        "label": "Load edge_mixed_scan_page.jpg"
+      }
+    ]
+  },
+  {
+    "id": "phone-photo",
+    "title": "Phone-photo style page",
+    "description": "A rotated, shaded, noisy photo of a four-row panel, as a JPEG and as an image-only PDF.",
+    "files": [
+      {
+        "file": "edge_phone_photo.jpg",
+        "label": "Load edge_phone_photo.jpg"
+      },
+      {
+        "file": "edge_phone_photo.pdf",
+        "label": "Load edge_phone_photo.pdf"
+      }
+    ]
+  },
+  {
+    "id": "flatbed-scan",
+    "title": "Noisy flatbed scan",
+    "description": "A skewed, blurry, noisy grayscale scan of a four-row panel.",
+    "files": [
+      {
+        "file": "edge_flatbed_scan.jpg",
+        "label": "Load edge_flatbed_scan.jpg"
+      }
+    ]
+  },
+  {
+    "id": "handwritten",
+    "title": "Pen-style margin note",
+    "description": "A typed table plus a jittered pen-style note in the margin, as a PDF and as a PNG.",
+    "files": [
+      {
+        "file": "edge_handwritten_margin.pdf",
+        "label": "Load edge_handwritten_margin.pdf"
+      },
+      {
+        "file": "edge_handwritten_margin.png",
+        "label": "Load edge_handwritten_margin.png"
+      }
+    ]
+  }
+]
