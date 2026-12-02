@@ -1,0 +1,193 @@
+{
+  "agent": "labtrail-extraction-agent",
+  "agent_version": "1",
+  "budget": {
+    "max_seconds": 20.0,
+    "max_steps": 12
+  },
+  "checks": [
+    {
+      "flags": 0,
+      "items": [
+        {
+          "action": "retry",
+          "candidate_id": "1abbdda2-fbb8-489a-af4f-547b1d8eb3ae",
+          "codes": [
+            "unit_not_canonical",
+            "confidence_under_floor"
+          ],
+          "row_index": 5
+        },
+        {
+          "action": "retry",
+          "candidate_id": "e52235c8-f0de-4249-a86a-ac136e456b3d",
+          "codes": [
+            "unit_not_canonical"
+          ],
+          "row_index": 6
+        },
+        {
+          "action": "retry",
+          "candidate_id": "c22bcfc9-3ece-46af-ad2d-37e72011cb1d",
+          "codes": [
+            "unit_not_canonical",
+            "confidence_under_floor"
+          ],
+          "row_index": 7
+        }
+      ],
+      "passed": 5,
+      "phase": "before_retry",
+      "retry_failures": 3,
+      "schema": "pass"
+    },
+    {
+      "flags": 2,
+      "items": [
+        {
+          "action": "flag",
+          "candidate_id": "1abbdda2-fbb8-489a-af4f-547b1d8eb3ae",
+          "codes": [
+            "confidence_under_floor"
+          ],
+          "row_index": 5
+        },
+        {
+          "action": "flag",
+          "candidate_id": "c22bcfc9-3ece-46af-ad2d-37e72011cb1d",
+          "codes": [
+            "confidence_under_floor"
+          ],
+          "row_index": 7
+        }
+      ],
+      "passed": 6,
+      "phase": "after_retry",
+      "retry_failures": 0,
+      "schema": "pass"
+    }
+  ],
+  "elapsed_seconds": 1.638,
+  "extraction_job_id": "00000000-0000-0000-0000-0000000000cb",
+  "never_auto_accept": true,
+  "pages": [
+    {
+      "inspection": {
+        "height": 1238,
+        "illumination_spread": 78.0,
+        "kind": "photo",
+        "low_resolution": true,
+        "page_number": 1,
+        "skew_degrees": 1.6,
+        "text_layer_chars": 0,
+        "text_layer_usable": false,
+        "uneven_lighting": true,
+        "width": 971
+      },
+      "page_number": 1,
+      "plan": [
+        "preprocess_photo",
+        "ocr_page",
+        "ocr_uncovered",
+        "validate",
+        "revise_unit",
+        "ocr_row_alternate",
+        "ocr_row"
+      ]
+    }
+  ],
+  "plan": [
+    "preprocess_photo",
+    "ocr_page",
+    "ocr_uncovered",
+    "validate",
+    "revise_unit",
+    "ocr_row_alternate",
+    "ocr_row"
+  ],
+  "report_id": "00000000-0000-0000-0000-000000000067",
+  "retries": [
+    {
+      "adopted": true,
+      "after_unit": "mg/dL",
+      "before_unit": "mg/d.",
+      "candidate_id": "1abbdda2-fbb8-489a-af4f-547b1d8eb3ae",
+      "row_index": 5,
+      "tool": "revise_unit"
+    },
+    {
+      "adopted": true,
+      "after_unit": "%",
+      "before_unit": "y",
+      "candidate_id": "e52235c8-f0de-4249-a86a-ac136e456b3d",
+      "row_index": 6,
+      "tool": "revise_unit"
+    },
+    {
+      "adopted": true,
+      "after_unit": "mg/dL",
+      "before_unit": "mg/d.",
+      "candidate_id": "c22bcfc9-3ece-46af-ad2d-37e72011cb1d",
+      "row_index": 7,
+      "tool": "revise_unit"
+    }
+  ],
+  "row_notes": {
+    "1abbdda2-fbb8-489a-af4f-547b1d8eb3ae": "Unit spelling revised from mg/d. to mg/dL. Value or region confidence is under 80%. Compare the source crop. This row was not accepted.",
+    "c22bcfc9-3ece-46af-ad2d-37e72011cb1d": "Unit spelling revised from mg/d. to mg/dL. Value or region confidence is under 80%. Compare the source crop. This row was not accepted.",
+    "e52235c8-f0de-4249-a86a-ac136e456b3d": "Unit spelling revised from y to %. Compare the source crop. This row was not accepted."
+  },
+  "rows_flagged": 3,
+  "rows_revised": 3,
+  "schema_version": "1",
+  "steps": [
+    {
+      "observation": "Selected from inspection (page 1 photo). Text layer lines: 0. Whole-page OCR lines: 8. Second-pass lines: 0.",
+      "plan": [
+        "preprocess_photo",
+        "ocr_page",
+        "ocr_uncovered",
+        "validate",
+        "revise_unit",
+        "ocr_row_alternate",
+        "ocr_row"
+      ],
+      "tool": "run_primary"
+    },
+    {
+      "failures": [
+        {
+          "candidate_id": "1abbdda2-fbb8-489a-af4f-547b1d8eb3ae",
+          "codes": [
+            "unit_not_canonical",
+            "confidence_under_floor"
+          ],
+          "row_index": 5
+        },
+        {
+          "candidate_id": "e52235c8-f0de-4249-a86a-ac136e456b3d",
+          "codes": [
+            "unit_not_canonical"
+          ],
+          "row_index": 6
+        },
+        {
+          "candidate_id": "c22bcfc9-3ece-46af-ad2d-37e72011cb1d",
+          "codes": [
+            "unit_not_canonical",
+            "confidence_under_floor"
+          ],
+          "row_index": 7
+        }
+      ],
+      "observation": "3 row(s) failed checks: unit_not_canonical.",
+      "tool": "validate"
+    },
+    {
+      "observation": "Revised unit spelling on 3 row(s).",
+      "tool": "revise_unit"
+    }
+  ],
+  "steps_used": 3,
+  "stop_reason": "checks_passed"
+}

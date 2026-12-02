@@ -1,0 +1,135 @@
+{
+  "agent": "labtrail-extraction-agent",
+  "agent_version": "1",
+  "budget": {
+    "max_seconds": 20.0,
+    "max_steps": 12
+  },
+  "checks": [
+    {
+      "flags": 0,
+      "items": [
+        {
+          "action": "retry",
+          "candidate_id": "477e1d5b-7089-4971-8e54-99204a8f4e0a",
+          "codes": [
+            "unit_not_canonical",
+            "confidence_under_floor"
+          ],
+          "row_index": 7
+        }
+      ],
+      "passed": 7,
+      "phase": "before_retry",
+      "retry_failures": 1,
+      "schema": "pass"
+    },
+    {
+      "flags": 1,
+      "items": [
+        {
+          "action": "flag",
+          "candidate_id": "477e1d5b-7089-4971-8e54-99204a8f4e0a",
+          "codes": [
+            "confidence_under_floor"
+          ],
+          "row_index": 7
+        }
+      ],
+      "passed": 7,
+      "phase": "after_retry",
+      "retry_failures": 0,
+      "schema": "pass"
+    }
+  ],
+  "elapsed_seconds": 1.055,
+  "extraction_job_id": "00000000-0000-0000-0000-0000000000ca",
+  "never_auto_accept": true,
+  "pages": [
+    {
+      "inspection": {
+        "height": 2222,
+        "illumination_spread": 16.0,
+        "kind": "scan",
+        "low_resolution": false,
+        "page_number": 1,
+        "skew_degrees": 0.8,
+        "text_layer_chars": 0,
+        "text_layer_usable": false,
+        "uneven_lighting": false,
+        "width": 1728
+      },
+      "page_number": 1,
+      "plan": [
+        "preprocess_scan",
+        "ocr_page",
+        "ocr_uncovered",
+        "validate",
+        "revise_unit",
+        "ocr_row",
+        "ocr_row_alternate"
+      ]
+    }
+  ],
+  "plan": [
+    "preprocess_scan",
+    "ocr_page",
+    "ocr_uncovered",
+    "validate",
+    "revise_unit",
+    "ocr_row",
+    "ocr_row_alternate"
+  ],
+  "report_id": "00000000-0000-0000-0000-000000000066",
+  "retries": [
+    {
+      "adopted": true,
+      "after_unit": "mg/dL",
+      "before_unit": "mg/db",
+      "candidate_id": "477e1d5b-7089-4971-8e54-99204a8f4e0a",
+      "row_index": 7,
+      "tool": "revise_unit"
+    }
+  ],
+  "row_notes": {
+    "477e1d5b-7089-4971-8e54-99204a8f4e0a": "Unit spelling revised from mg/db to mg/dL. Value or region confidence is under 80%. Compare the source crop. This row was not accepted."
+  },
+  "rows_flagged": 1,
+  "rows_revised": 1,
+  "schema_version": "1",
+  "steps": [
+    {
+      "observation": "Selected from inspection (page 1 scan). Text layer lines: 0. Whole-page OCR lines: 8. Second-pass lines: 0.",
+      "plan": [
+        "preprocess_scan",
+        "ocr_page",
+        "ocr_uncovered",
+        "validate",
+        "revise_unit",
+        "ocr_row",
+        "ocr_row_alternate"
+      ],
+      "tool": "run_primary"
+    },
+    {
+      "failures": [
+        {
+          "candidate_id": "477e1d5b-7089-4971-8e54-99204a8f4e0a",
+          "codes": [
+            "unit_not_canonical",
+            "confidence_under_floor"
+          ],
+          "row_index": 7
+        }
+      ],
+      "observation": "1 row(s) failed checks: unit_not_canonical.",
+      "tool": "validate"
+    },
+    {
+      "observation": "Revised unit spelling on 1 row(s).",
+      "tool": "revise_unit"
+    }
+  ],
+  "steps_used": 3,
+  "stop_reason": "checks_passed"
+}

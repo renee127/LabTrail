@@ -25,6 +25,7 @@ METHOD_LABELS = {
     "pdf-text-layer": "PDF text layer",
     "tesseract-ocr-line": "OCR",
     "tesseract-ocr-second-pass": "OCR, second pass",
+    "tesseract-ocr-agent-retry": "OCR, row retry",
 }
 
 FIELDS = ("value", "unit", "reference_interval")

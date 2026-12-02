@@ -22,7 +22,8 @@ flowchart TB
     subgraph built["Built: one local Streamlit app"]
         app["app.py<br/>patient UI + recipient view"]
         workflow["labtrail_workflow.py<br/>analyte table, unit rules,<br/>accept/correct, timeline, share"]
-        extraction["labtrail_extraction.py<br/>OCR line extraction"]
+        agent["labtrail_agent.py<br/>planner, tool choice,<br/>validators, retry budget, trace"]
+        extraction["labtrail_extraction.py<br/>text layer and OCR tools"]
         algorithms["labtrail_algorithms.py<br/>review queue, normalization,<br/>comparability, share selection"]
         redaction["labtrail_redaction.py<br/>flattened page masking<br/>+ OCR leak check"]
         sharing["labtrail_sharing.py<br/>AES-256-GCM bundle, XOR key split,<br/>code check, revocation"]
@@ -41,13 +42,15 @@ flowchart TB
     patient --> app
     clinician -- "link + code" --> app
     app --> workflow
-    app --> extraction
+    app --> agent
     app --> redaction
     app --> sharing
     app --> vault
     sharing --> server
     workflow --> algorithms
     workflow --> schemas
+    agent --> extraction
+    agent --> workflow
     extraction --> tesseract
     extraction --> schemas
     redaction --> algorithms
@@ -64,9 +67,10 @@ flowchart TB
     class gateway,recovery plannedStyle
 ```
 
-**Figure 1. Implemented components.** The UI only orchestrates. Every rule a
-reviewer might question (what counts as a correction, how units convert, what
-a share may contain) lives in plain Python modules with their own tests.
+**Figure 1. Implemented components.** The UI only orchestrates. Upload goes
+through the extraction agent, which plans a read, calls the text-layer and OCR
+tools, checks the rows, and retries inside a budget. Every rule a reviewer
+might question lives in plain Python modules with their own tests.
 
 ## 2. Domain classes used by the prototype
 
@@ -160,6 +164,7 @@ sequenceDiagram
     autonumber
     actor P as Patient
     participant UI as app.py
+    participant G as labtrail_agent
     participant X as labtrail_extraction
     participant W as labtrail_workflow
     participant A as labtrail_algorithms
@@ -167,8 +172,12 @@ sequenceDiagram
     participant V as labtrail_vault
 
     P->>UI: Upload PDF or image
-    UI->>X: extract_document_ocr_line_candidates()
-    X-->>UI: candidates (all mandatory review), page inventory INCOMPLETE
+    UI->>G: run_extraction_agent()
+    G->>G: Plan from text layer, resolution, skew, and lighting
+    G->>X: Run the planned tools
+    X-->>G: Candidate lines
+    G->>G: Validate, then retry failed rows inside the budget
+    G-->>UI: Candidates, all still mandatory review, plus a trace
     UI->>W: suggest_report_metadata()
     UI-->>P: Choose all-labs confirmation or per-report name checks
     UI-->>P: Lab, date, printed name for confirmation
@@ -206,9 +215,11 @@ sequenceDiagram
     V-->>P: .vault file
 ```
 
-**Figure 3a. One pass through the prototype.** Nothing enters the record without
-the patient's explicit accept or correct decision inside the loop, and a source page is shared only if the
-patient confirmed it complete and the masked image passes the OCR leak check.
+**Figure 3a. One pass through the prototype.** The agent can revise a reading
+that failed a check. It cannot accept a row. Nothing enters the record without
+the patient's explicit accept or correct decision inside the loop, and a source
+page is shared only if the patient confirmed it complete and the masked image
+passes the OCR leak check.
 
 ### Sending and opening a share
 
@@ -285,7 +296,7 @@ destroys the server's key half, so the share can never be opened again.
 |---|---|---|---|
 | Page coverage | Extraction service declares a page's rows complete | Patient confirms after deciding every line | OCR cannot prove it found every row; the patient already reviews each line against the page image |
 | Redaction leak check | Any masked token visible anywhere fails the page | Tokens inside granted rows are ignored by the text search; text inside masks still fails | Shared rows legitimately repeat tokens such as "mg/dL", which made every mixed page fail |
-| Extraction | Model-based extraction service | Native PDFs: embedded text layer (exact), plus OCR for text drawn as images; scans and photos: local Tesseract OCR with preprocessing | Runs offline; the text layer avoids OCR misreads on electronic reports; measured in the benchmark |
+| Extraction | Model-based extraction service | An offline agent plans a read, calls the PDF text layer or Tesseract, checks rows, and retries inside a budget. Native PDFs stay on the text layer. Nothing is accepted automatically | Runs offline with no language-model API; measured in the benchmark; the trace is stored on the upload |
 | Key management | Random master key wrapped by login and recovery keys | Record file encrypted directly with a passphrase-derived key | Shows patient-held keys without accounts or recovery |
 | Platform | Browser client with server zones | Single local Streamlit app | Keeps the slice end-to-end within the project timeline |
 | Grant service | Hosted blind store with distributed 5-second revocation leases | Runs inside the app; stores grants in Postgres when `LABTRAIL_DATABASE_URL` is set (row-locked transactions), otherwise a local folder; revocation is immediate; expired keys swept | Same key-split and fail-closed behavior without a separate service |
@@ -301,12 +312,12 @@ Status: **Built** works end to end in the demo; **Partial** works with the state
 |---|---|---|---|---|
 | FR-01 | Upload PDF, PNG, JPEG | Built (25 MiB and pixel limits) | `app.ingest`, `extract_document_ocr_line_candidates` | extraction, smoke |
 | FR-02 | Register report metadata | Partial: suggested lab, collection date (ISO, day/month or month/day when unambiguous, month names), and printed name ("Patient Name:", "Name:", or "Mr./Mrs./Ms."); patients confirm each printed name individually or confirm that all labs belong to them; no report date, ordering clinician, or type | `suggest_report_metadata`, `parse_report_date`, Upload page | workflow, text layer, smoke |
-| FR-03 | Extract candidate rows with location | Partial: analyte, value, unit, range, flag, page, box, from the PDF text layer when present; no specimen type | `labtrail_extraction` | extraction, text layer, benchmark |
+| FR-03 | Extract candidate rows with location | Partial: analyte, value, unit, range, flag, page, box. The agent plans the read, checks rows, and may re-read a failed row; no specimen type | `labtrail_agent`, `labtrail_extraction` | agent, extraction, text layer, benchmark |
 | FR-04 | Map analytes to codes | Partial: 191 tests from the versioned table `reference/lab_tests.csv` suggested from printed names, abbreviations, and OCR look-alikes (ambiguous names are never guessed); patient chooses, or enters a new test name that is kept in their encrypted record and suggested on later uploads; internal codes, not LOINC | `suggest_analyte_code`, `load_analyte_table`, `add_custom_analyte` | workflow, smoke |
 | FR-05 | Deterministic unit outcomes | Built: unit rules for glucose and lipids; other tests are charted as reported only when every result shares one unit; text results ("Negative", "<0.5") are kept as printed and listed | `normalize_value`, `CONVERSION_FACTORS`, `plan_chart` | algorithms, workflow |
 | FR-06 | Duplicate detection | Partial: identical files skipped with a warning; duplicate results flagged on timeline | `app.ingest`, `find_duplicate_observation_groups` | algorithms |
 | FR-07 | Comparability markers | Built | `compare_adjacent_observations`, `analyte_timeline` | algorithms, workflow, smoke |
-| FR-08 | No automatic acceptance | Built: every OCR line is mandatory review; lines that start with an identification label (name, DOB, ID, address, contact, report dates, clinician, page footer) are rejected automatically, listed with the reason, and restorable; lines naming a known test never are | `partition_review_queue`, `auto_reject_identification_lines`, Review page | algorithms, workflow, smoke |
+| FR-08 | No automatic acceptance | Built: the agent forces every row to mandatory review, including a row it revised; lines that start with an identification label (name, DOB, ID, address, contact, report dates, clinician, page footer) are rejected automatically, listed with the reason, and restorable; lines naming a known test never are | `run_extraction_agent`, `partition_review_queue`, `auto_reject_identification_lines`, Review page | agent, algorithms, workflow, smoke |
 | FR-09 | Accept, correct, reject with provenance | Built (activity log is local, not hash-chained) | `accept_candidate` | workflow, smoke |
 | FR-10 | Link value to source region | Built: **Source** on any timeline row shows the cropped region and whole page, or says the region is unavailable | `app._show_source` | smoke |
 | FR-11 | Context notes | Partial: create and link to analytes; no editing | Timeline page | workflow (share scoping) |
@@ -329,24 +340,27 @@ Test files: `tests/test_labtrail_algorithms.py` (algorithms), `test_labtrail_wor
 (redaction), `test_labtrail_vault.py` (vault), `test_share_payload_schema.py` and
 `test_candidate_extraction_schema.py` (schema), `test_app_smoke.py` (smoke),
 `test_text_layer_and_metadata.py` (text layer), `test_labtrail_reliability.py`
-(repeatability and pass/fail verdict). Extraction accuracy, repeatability, and the
-pass/fail summary are measured by `scripts/benchmark_extraction.py` and recorded in
-[benchmark_results.md](benchmark_results.md).
+(repeatability and pass/fail verdict), `test_labtrail_agent.py` (plan, retries,
+budget, never-accept, and trace). Extraction accuracy, repeatability, and the
+pass/fail summary are measured by `scripts/benchmark_extraction.py`, which calls
+the agent, and recorded in [benchmark_results.md](benchmark_results.md). Example
+traces are in [agent_traces](agent_traces/).
 
 ## 7. Validation summary
 
-- **287 automated tests** (3 skipped) run on every push (GitHub Actions), including a test that
+- **305 automated tests** (3 skipped) run on every push (GitHub Actions), including a test that
   drives the real app through upload, review, timeline, redacted share, and
-  encrypted save. The reliability verdict logic has its own tests and is not an
-  OCR job in CI.
+  encrypted save. The reliability verdict logic and the agent (plan, retry, budget,
+  never-accept, trace) have their own tests. The OCR harness is not a CI job.
 - **Extraction accuracy** (row exact: value, unit, and range all correct), measured
-  on Tesseract 5.3.4: 100% on native PDFs in both layouts, 89% (24/27) on simulated
-  scans, 81% (22/27) on scans with a flag column, 26% (7/27) on simulated phone
-  photos. The 90% image target is not met. An earlier Tesseract 5.5.4 run scored
-  scans at 96% and photos at 44%; photos missed the target there too.
+  on Tesseract 5.3.4 with the agent on the upload path: 100% on native PDFs in both
+  layouts, 96% (26/27) on simulated scans, 100% (27/27) on scans with a flag column,
+  78% (21/27) on simulated phone photos. Photos miss the 90% target. Without the
+  agent, the same build scored scans 89% (24/27), flagged scans 81% (22/27), and
+  photos 26% (7/27). Native PDFs were 100% either way.
 - **Repeatability:** a second extraction of each rendered file matched the first
   (100% of extracted result rows). Perturbation agreement across scan seeds was
-  78% (21/27); flagged scans 70% (19/27); photos 7% (2/27). Agreement is not accuracy.
+  93% (25/27); flagged scans 100% (27/27); photos 59% (16/27). Agreement is not accuracy.
 - **Redaction** is verified by running OCR on the output image: the granted row
   is readable and no other row, name, or lab is.
 - **Encryption** is verified by tamper tests: a wrong passphrase, one flipped
@@ -360,10 +374,14 @@ pass/fail summary are measured by `scripts/benchmark_extraction.py` and recorded
 ## 8. Known limitations
 
 - OCR can misread a digit and still look plausible (3.1 read as 31 on the current
-  Tesseract 5.3.4 run, and as 9.1 on an earlier run). Mandatory patient review is
-  the safeguard, not the extractor. On Tesseract 5.3.4, simulated scans, flagged
-  scans, and phone photos are all under the 90% row-exact target. Same-file
-  repeatability was 100%.
+  Tesseract 5.3.4 run). The agent does not replace a value that already parses.
+  Mandatory patient review is the safeguard, not the extractor. On Tesseract 5.3.4,
+  scans are 96% (26/27) and flagged scans are 100% (27/27). Phone photos are 78%
+  (21/27) and miss the 90% target. Same-file repeatability was 100%.
+- The agent revises unit spelling only when one lexicon unit is the unique near
+  match, and it does not rewrite text-layer rows. A line that never parses as a
+  value and unit can stay missing after the row re-read. The trace records that
+  stop. The budget is 12 steps and 20 seconds per document.
 - A second OCR pass re-reads ink the whole-page pass skips on scans and photos
   (letterheads, side columns, rotated margin notes, low-contrast type) and adds
   those lines for review and masking. Native PDFs are still read from their text
@@ -382,25 +400,38 @@ pass/fail summary are measured by `scripts/benchmark_extraction.py` and recorded
 
 ## 9. Where the extractor is checked
 
-The extractor is the prototype's AI component. Two checks sit on its output, and a
-third runs again when a page is shared. None of them interprets a value.
+The extractor is the prototype's AI component. The agent checks its own rows, the
+patient reviews every row, and a page is checked again before it is shared. None
+of these steps interprets a value.
 
 ```mermaid
 flowchart TB
-    upload["Upload"] --> extract["Extractor<br/>PDF text layer or Tesseract OCR"]
-    extract --> review["Patient review<br/>source crop, method, and confidence<br/>accept, correct, or reject"]
-    review --> record["Accepted record"]
+    upload["Upload"] --> planner
+    subgraph agent["Extraction agent"]
+        planner["Planner<br/>text layer, scan, or photo<br/>skew, lighting, width"]
+        tools["Tools<br/>text layer, whole-page OCR,<br/>second pass, binarized crop,<br/>single-line row re-read"]
+        validators["Validators<br/>schema, value, unit lexicon,<br/>catalog, confidence floor,<br/>duplicates, alignment, agreement"]
+        planner --> tools --> validators
+        validators -->|failed check and budget remains| tools
+    end
+    validators --> review["Human review gate<br/>source crop, method, and confidence<br/>agent never accepts a row"]
+    review --> record["Accepted record<br/>only after the patient decides"]
     record --> share{"Share a source page?"}
     share --> gate{"Region confidence at least 80%,<br/>page confirmed complete,<br/>OCR leak check passes?"}
     gate -->|yes| masked["Masked page included"]
     gate -->|no| withheld["Page withheld<br/>reason written to the activity log"]
-    extract -.-> harness["Reliability harness<br/>row exact, same-bytes repeatability,<br/>perturbation agreement, pass or fail"]
+    agent -.-> harness["Reliability harness<br/>row exact, same-bytes repeatability,<br/>perturbation agreement, pass or fail"]
     harness -.-> samples["Hand-labeled synthetic reports"]
+    agent -.-> trace["Trace on the upload<br/>plan, steps, checks, retries, stop reason"]
 ```
 
-**Figure 5. Checks on extraction.** The harness (`scripts/benchmark_extraction.py`,
-with the verdict rules in `labtrail_reliability.py`) measures the extractor offline
-and does not accept rows. Patient review is mandatory for every row, including a
-text-layer row at 99% confidence. The share gate uses the same 80% region-confidence
-floor the review screen names. A failed leak check withholds the page.
+**Figure 5. Checks on extraction.** The upload path is the agent in
+`labtrail_agent.py`. It plans, runs the tools in `labtrail_extraction.py`, checks
+its own rows, and retries only rows that fail, until the step budget, the time
+budget, or the checks stop it. The harness (`scripts/benchmark_extraction.py`,
+with the verdict rules in `labtrail_reliability.py`) measures that same path and
+does not accept rows. Patient review is mandatory for every row, including a
+text-layer row at 99% confidence and a row the agent revised. The share gate uses
+the same 80% region-confidence floor the review screen names. A failed leak check
+withholds the page. Example traces are in [agent_traces](agent_traces/).
 
