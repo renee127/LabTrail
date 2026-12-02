@@ -13,6 +13,7 @@ passphrase and by a recovery phrase, key rotation, and server-side blob storage.
 import base64
 import json
 import os
+import unicodedata
 import zlib
 from dataclasses import fields, is_dataclass
 from datetime import date, datetime
@@ -108,8 +109,15 @@ def _decode(value: Any) -> Any:
     if kind == "dict":
         return {_decode(k): _decode(v) for k, v in payload}
     if kind == "dc" and value.get("c") in _DATACLASSES:
-        return _DATACLASSES[value["c"]](**{k: _decode(v) for k, v in payload.items()})
-    raise VaultError("The vault contains an unsupported record type.")
+        try:
+            return _DATACLASSES[value["c"]](**{k: _decode(v) for k, v in payload.items()})
+        except (TypeError, ValueError) as error:
+            raise VaultError(
+                "This record is damaged or from an incompatible version, so it was not opened."
+            ) from error
+    raise VaultError(
+        "This record is damaged or from an incompatible version, so it was not opened."
+    )
 
 
 # ---------------------------------------------------------------- crypto
@@ -128,8 +136,44 @@ def _header_aad(header: dict) -> bytes:
     return json.dumps(header, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
+def _canonical_passphrase(passphrase: str) -> str:
+    """Ignore surrounding whitespace and equivalent Unicode spellings."""
+    if not isinstance(passphrase, str):
+        raise ValueError("Passphrase must be text.")
+    return unicodedata.normalize("NFC", passphrase.strip())
+
+
+def _passphrase_attempts(passphrase: str) -> list[str]:
+    """Exact text first, then the same text with surrounding spaces removed.
+
+    Files saved before surrounding spaces were ignored still open with the
+    passphrase exactly as it was typed. A space or newline added by pasting
+    is tried as well.
+    """
+    if not isinstance(passphrase, str):
+        return []
+    canonical = _canonical_passphrase(passphrase)
+    attempts: list[str] = []
+    for candidate in (passphrase, canonical):
+        if candidate and candidate not in attempts:
+            attempts.append(candidate)
+    return attempts
+
+
+def _vault_bytes(data: bytes | str) -> bytes:
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    if not isinstance(data, (bytes, bytearray)):
+        raise VaultError("This file is not a LabTrail record, or it is damaged.")
+    data = bytes(data)
+    if data.startswith(b"\xef\xbb\xbf"):
+        data = data[3:]
+    return data.strip()
+
+
 def encrypt_record(record: dict, passphrase: str, *, kdf: dict | None = None) -> bytes:
     """Serialize, compress, and encrypt a record dict into vault file bytes."""
+    passphrase = _canonical_passphrase(passphrase)
     if len(passphrase) < MIN_PASSPHRASE_LENGTH:
         raise ValueError(f"Use a passphrase of at least {MIN_PASSPHRASE_LENGTH} characters.")
     kdf = dict(DEFAULT_KDF if kdf is None else kdf)
@@ -156,14 +200,16 @@ def encrypt_record(record: dict, passphrase: str, *, kdf: dict | None = None) ->
     ).encode("utf-8")
 
 
-def decrypt_record(data: bytes, passphrase: str) -> dict:
-    """Decrypt vault file bytes; raise VaultError on any mismatch or tampering."""
+def _read_envelope(data: bytes) -> tuple[bytes, bytes, bytes, dict, bytes]:
+    """Return salt, nonce, ciphertext, kdf settings, and the header's associated data."""
     try:
         envelope = json.loads(data)
         header = envelope["header"]
         kdf = header["kdf"]
-        if header["format"] != FORMAT or header["version"] != VERSION:
-            raise VaultError("This is not a supported LabTrail vault file.")
+        if header.get("format") != FORMAT or header.get("version") != VERSION:
+            raise VaultError(
+                "This file is not a supported LabTrail record. This version cannot open it."
+            )
         if kdf.get("name") != "argon2id" or any(
             not isinstance(kdf.get(k), int) or kdf[k] < minimum
             for k, minimum in _MIN_KDF.items()
@@ -175,14 +221,38 @@ def decrypt_record(data: bytes, passphrase: str) -> dict:
     except VaultError:
         raise
     except (ValueError, KeyError, TypeError, AttributeError) as error:
-        raise VaultError("This is not a LabTrail vault file.") from error
+        raise VaultError("This file is not a LabTrail record, or it is damaged.") from error
+    return salt, nonce, ciphertext, kdf, _header_aad(header)
+
+
+def _plaintext_record(plaintext: bytes) -> dict:
     try:
-        plaintext = AESGCM(_derive_key(passphrase, salt, kdf)).decrypt(
-            nonce, ciphertext, _header_aad(header)
-        )
-    except InvalidTag as error:
-        raise VaultError("Wrong passphrase, or the file has been altered.") from error
-    record = _decode(json.loads(zlib.decompress(plaintext)))
+        record = _decode(json.loads(zlib.decompress(plaintext)))
+    except VaultError:
+        raise
+    except (zlib.error, ValueError, TypeError) as error:
+        raise VaultError(
+            "This record is damaged or from an incompatible version, so it was not opened."
+        ) from error
     if not isinstance(record, dict):
-        raise VaultError("The vault contents are malformed.")
+        raise VaultError(
+            "This record is damaged or from an incompatible version, so it was not opened."
+        )
     return record
+
+
+def decrypt_record(data: bytes | str, passphrase: str) -> dict:
+    """Decrypt vault file bytes; raise VaultError on any mismatch or tampering."""
+    salt, nonce, ciphertext, kdf, aad = _read_envelope(_vault_bytes(data))
+    attempts = _passphrase_attempts(passphrase)
+    if not attempts:
+        raise VaultError("Wrong passphrase, or the file has been altered.")
+    last_tag_error: InvalidTag | None = None
+    for candidate in attempts:
+        try:
+            plaintext = AESGCM(_derive_key(candidate, salt, kdf)).decrypt(nonce, ciphertext, aad)
+        except InvalidTag as error:
+            last_tag_error = error
+            continue
+        return _plaintext_record(plaintext)
+    raise VaultError("Wrong passphrase, or the file has been altered.") from last_tag_error
