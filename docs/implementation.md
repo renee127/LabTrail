@@ -27,6 +27,7 @@ flowchart TB
         algorithms["labtrail_algorithms.py<br/>review queue, normalization,<br/>comparability, share selection"]
         redaction["labtrail_redaction.py<br/>flattened page masking<br/>+ OCR leak check"]
         sharing["labtrail_sharing.py<br/>AES-256-GCM bundle, XOR key split,<br/>code check, revocation"]
+        delivery["labtrail_delivery.py<br/>email and SMS adapters<br/>demo outbox if unconfigured"]
         server[("ShareServer<br/>folder or Postgres:<br/>ciphertext + server key half<br/>+ hash-chained access log")]
         vault["labtrail_vault.py<br/>Argon2id + AES-256-GCM<br/>record file"]
         models["models.py<br/>domain classes"]
@@ -45,6 +46,7 @@ flowchart TB
     app --> agent
     app --> redaction
     app --> sharing
+    app --> delivery
     app --> vault
     sharing --> server
     workflow --> algorithms
@@ -71,6 +73,8 @@ flowchart TB
 through the extraction agent, which plans a read, calls the text-layer and OCR
 tools, checks the rows, and retries inside a budget. Every rule a reviewer
 might question lives in plain Python modules with their own tests.
+Email and SMS live in `labtrail_delivery.py`. With no provider keys, the
+message stays in an on-screen outbox and is not sent.
 
 ## 2. Domain classes used by the prototype
 
@@ -256,6 +260,7 @@ sequenceDiagram
     participant UI as app.py (patient)
     participant S as labtrail_sharing
     participant G as ShareServer
+    participant D as labtrail_delivery
     actor C as Clinician
     participant RV as app.py (recipient view)
 
@@ -264,8 +269,16 @@ sequenceDiagram
     Note over S: fresh Grant_Key and IV<br/>AES-256-GCM, AAD = grant_id + schema_version<br/>Server_Share random, Recipient_Share = Grant_Key XOR Server_Share
     S->>G: register(ciphertext, IV, Server_Share, code verifier, email hash)
     S-->>UI: Recipient_Share, 6-digit code
-    UI-->>P: link (holds Recipient_Share) and code
-    P-->>C: link by email, code by phone or text
+    UI-->>P: link and code, plus a preview of the message
+    P->>UI: Confirm email or text to this recipient
+    UI->>D: deliver the link and the code together
+    alt provider keys configured
+        D-->>C: email or SMS containing the link and the code
+        D-->>UI: sent
+    else no provider keys
+        D-->>UI: demo outbox (exact message, not sent)
+    end
+    UI->>UI: activity log records the attempt and the outcome
     C->>RV: open link, enter email and code
     RV->>G: retrieve(grant_id, email, code)
     alt active and credentials correct
@@ -284,6 +297,9 @@ sequenceDiagram
 **Figure 3b. Sending, opening, and revoking a share.** The grant service stores
 ciphertext and one key half, so it cannot read the share; the link alone cannot
 open it either, because the other half is released only for the right email and code.
+Email or text can carry the link and the code in one message. With no provider
+keys, that message stays in an on-screen outbox and is logged as not sent.
+Revoke and expiry still destroy the server's key half.
 
 ## 4. States
 
@@ -327,7 +343,7 @@ destroys the server's key half, so the share can never be opened again.
 | Platform | Browser client with server zones | Single local Streamlit app | Keeps the slice end-to-end within the project timeline |
 | Grant service | Hosted blind store with distributed 5-second revocation leases | Runs inside the app; stores grants in Postgres when `LABTRAIL_DATABASE_URL` is set (row-locked transactions), otherwise a local folder; revocation is immediate; expired keys swept | Same key-split and fail-closed behavior without a separate service |
 | Link key half | In the URL fragment (`#`), never sent to any server | In a query parameter (`?k=`) | Streamlit cannot read fragments; the grant service code still never receives it |
-| Recipient check | Grant credential plus out-of-band second factor | Link plus recipient email and a 6-digit code; 5 failures lock the share | Matches FR-22 with a code the patient can read aloud |
+| Recipient check | Grant credential plus a second factor that is not in the URL. The link and the code may be delivered together by email or SMS | Link plus recipient email and a 6-digit code, sent together after a confirm step. No provider keys: on-screen outbox. 5 failures lock the share | Matches FR-22. Together is the default. The email check, lockout, expiry, and revocation remain |
 
 ## 6. Requirement coverage
 
@@ -357,7 +373,7 @@ Status: **Built** works end to end in the demo; **Partial** works with the state
 | FR-19 | Flattened, masked source pages | Built, after patient-confirmed coverage | `redact_source_page`, `confirm_page_coverage` | redaction, workflow, smoke |
 | FR-20 | Withhold unreliable pages | Built | `redact_source_page` | redaction, workflow |
 | FR-21 | Confirm identity per lab rendering | Partial: confirmed once per lab and printed name; `ConfirmedIdentity` not persisted separately. Confirm all reports uses the same name check: an unchecked name stays unconfirmed when that check is on, and confirming that all labs belong to the patient does not ask for each printed name | Upload page | smoke, bulk confirm |
-| FR-22 | Recipient second factor | Built: link plus email and 6-digit code; lock after 5 failures | `open_share`, `ShareServer.retrieve` | sharing, smoke |
+| FR-22 | Recipient access code | Built: link plus email and 6-digit code, which email or text can carry together; demo outbox when no provider is configured; every attempt is logged; lock after 5 failures. Revoke and expiry still destroy the key | `open_share`, `ShareServer.retrieve`, `labtrail_delivery` | sharing, delivery, smoke |
 | FR-23 | Patient-held keys and recovery | Partial: passphrase-encrypted record file; no recovery phrase | `labtrail_vault` | vault |
 | FR-24 | Retraction | Partial: retracted values leave the timeline and new shares; already-sent shares are not refreshed (revoke and resend) | Timeline page | workflow |
 
@@ -366,6 +382,7 @@ Test files: `tests/test_labtrail_algorithms.py` (algorithms), `test_labtrail_wor
 (redaction), `test_labtrail_vault.py` (vault), `test_share_payload_schema.py` and
 `test_candidate_extraction_schema.py` (schema), `test_app_smoke.py` (smoke), `test_batch_review.py` (batch confirm),
 `test_bulk_confirm.py` (bulk report confirm),
+`test_labtrail_delivery.py` (email and SMS adapters, demo outbox, phone check),
 `test_text_layer_and_metadata.py` (text layer), `test_labtrail_reliability.py`
 (repeatability and pass/fail verdict), `test_labtrail_agent.py` (plan, retries,
 budget, never-accept, and trace). Extraction accuracy, repeatability, and the
@@ -375,7 +392,7 @@ traces are in [agent_traces](agent_traces/).
 
 ## 7. Validation summary
 
-- **348 automated tests** (3 skipped) run on every push (GitHub Actions), including a test that
+- **382 automated tests** (3 skipped) run on every push (GitHub Actions), including a test that
   drives the real app through upload, review, timeline, redacted share, and
   encrypted save. The reliability verdict logic and the agent (plan, retry, budget,
   never-accept, trace) have their own tests. The OCR harness is not a CI job.
@@ -396,7 +413,11 @@ traces are in [agent_traces](agent_traces/).
   with a wrong code, opens the share with the right one, and loses access after
   the patient revokes. Tests also show the stored grant contains no readable
   content, that changing the link, ciphertext, nonce, or grant id fails closed,
-  and that five wrong codes lock the share.
+  and that five wrong codes lock the share. Delivery tests mock SMTP, Resend,
+  SendGrid, and Twilio. They check that the message contains the link and the
+  code and no lab values, that a missing provider leaves the message in the
+  outbox, that a provider error is shown and logged, and that a second send
+  inside one minute is refused. A revoked or expired share is not sent.
 
 ## 8. Known limitations
 
@@ -424,6 +445,9 @@ traces are in [agent_traces](agent_traces/).
 - On Streamlit Community Cloud, uploads, OCR, decryption, and the link's key half
   are processed on the host's servers (the design keeps them in the patient's
   browser). Without a configured database, sent shares are lost when the app restarts.
+- Email and SMS leave the machine only when provider secrets are set. Otherwise
+  the Share page keeps the message in an Outbox. A second send on the same
+  channel inside one minute is refused. Revoke and expiry still destroy the key.
 
 ## 9. Where the extractor is checked
 

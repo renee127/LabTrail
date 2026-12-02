@@ -112,7 +112,7 @@ LabTrail turns that folder of PDFs into one longitudinal record that the patient
 | ✅ **Review** | Each extracted row is shown beside its source crop for accept, correct, or reject, with the extraction method and per-field confidence. At the bottom, **Review all and confirm all labs** confirms every ready row after a checkbox, using the edited fields, and skips rows Accept would refuse. Identification lines (name, DOB, MRN, address) are rejected automatically and can be restored. |
 | 🧬 **Test catalog** | 191 tests from a versioned reference table, with OCR-tolerant name matching; patients can add missing test names to their own list. |
 | 📈 **Timeline** | One chart per test across labs, using versioned unit rules (e.g. glucose mmol/L → mg/dL), comparability markers, and dated context notes. Unconvertible and text results are listed, never guessed. |
-| 🔗 **Sharing** | Choose tests, dates, recipient, and expiry. Source pages are flattened with every other row masked and checked by OCR before sharing. **Send now** delivers an encrypted link plus a separate access code. |
+| 🔗 **Sharing** | Choose tests, dates, recipient, and expiry. Source pages are flattened with every other row masked and checked by OCR before sharing. **Send now** creates an encrypted link and a 6-digit access code. **Email** or **Text** then sends both together. With no provider configured, the message is shown in an on-screen Outbox and is not actually sent. |
 | ⛔ **Revocation** | One click destroys the server's half of the key; the link stops working and an open viewer loses access on refresh. A hash-chained access log records every attempt. |
 | 📏 **Reliability** | A harness re-extracts the synthetic set, checks repeatability and perturbed scans, and prints pass/fail against fixed thresholds. Pages under the confidence floor, or failing the OCR leak check, are withheld. |
 | 🤖 **Agentic workflow** | On each upload the extractor plans a read from the file, runs those tools, checks every row, and retries rows that fail inside a fixed step and time budget. The trace is on the review page. The agent never accepts a row. |
@@ -155,7 +155,7 @@ flowchart TB
     S -->|no| I["Page withheld<br/>reason in the activity log"]
     T -.-> J["Trace saved with the upload<br/>plan, steps, checks, retries, stop reason"]
     P -.-> K["Reliability harness<br/>accuracy, repeatability,<br/>pass or fail vs thresholds"]
-    E --> L["Encrypted link and code"]
+    E --> L["Encrypted link and code<br/>email or text, or on-screen outbox"]
     H --> L
     L --> M["Clinician view<br/>read-only, revocable"]
 ```
@@ -250,6 +250,87 @@ It cannot decrypt a share without the key half carried in the link. Expired shar
 their key half destroyed when the Share page next opens. To run locally against a
 database, set the same `LABTRAIL_DATABASE_URL` environment variable.
 
+### Send the Link and Code by Email or Text (optional)
+
+**Send now** creates the encrypted link and the 6-digit access code on the Share
+page. **Email the link and code** and **Text the link and code** then send both
+in one message, after you confirm the recipient and the preview. The message
+does not include lab values or an interpretation. It says that a patient shared
+lab results through LabTrail, that the data are synthetic, and it includes the
+link, the access code, and the expiry date.
+
+If no provider is configured, LabTrail does not contact an email or text
+service. It shows the exact message in an **Outbox** on the Share page, labeled
+as not actually sent, and writes the same attempt to the activity log. That is
+what you see in this demo until the secrets below are filled in. A button that
+opens your own email app remains, and LabTrail does not send that one either.
+
+To send for real, copy `.streamlit/secrets.toml.example` to
+`.streamlit/secrets.toml` (that file is gitignored) and fill in one email
+provider, Twilio, or both. The same names work as environment variables.
+Restart the app after saving secrets. A second click on the same channel within
+a minute is refused, so a double-click does not send the message twice. Revoke
+and expiry still destroy the server's half of the key, including after the
+message has already gone out.
+
+#### Gmail (SMTP)
+
+1. In the Google Account, open **Security** and turn on **2-Step Verification**
+   if it is off.
+2. Open **App passwords**. Search for “App passwords” on the Google Account
+   page if it is not listed under Security. Create one named LabTrail. Google
+   shows a 16-character password once. Copy it. This is not the normal Gmail
+   password.
+3. Put this in `.streamlit/secrets.toml`, with your address and that app
+   password (paste the password without spaces):
+   ```toml
+   LABTRAIL_SMTP_HOST = "smtp.gmail.com"
+   LABTRAIL_SMTP_PORT = "587"
+   LABTRAIL_SMTP_USERNAME = "you@gmail.com"
+   LABTRAIL_SMTP_FROM = "you@gmail.com"
+   LABTRAIL_SMTP_PASSWORD = "the 16-character app password"
+   ```
+4. Restart LabTrail (`streamlit run app.py`).
+5. On the Share page, prepare a share, tick the consent box, and click **Send now**.
+6. Click **Email the link and code**. Check the address and the preview, then
+   click **Confirm and send**.
+7. The page says the message was sent via smtp. The inbox has the link and the
+   access code. Send one to yourself first; Gmail may file the first message
+   with spam.
+
+#### Twilio (text message)
+
+A trial Twilio account can text only numbers you have verified in the Twilio
+console. Texting other US numbers needs **A2P 10DLC** registration. Twilio
+requires that registration before a US local number can send general
+application traffic.
+
+1. Create a free account at [twilio.com](https://www.twilio.com).
+2. On the console home page, copy the **Account SID** and **Auth Token**.
+3. Copy the trial phone number in international form, for example `+15005550006`.
+4. For a trial account, open **Phone Numbers → Manage → Verified Caller IDs**
+   and verify the phone that should receive the text.
+5. Put this in `.streamlit/secrets.toml`:
+   ```toml
+   LABTRAIL_TWILIO_ACCOUNT_SID = "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   LABTRAIL_TWILIO_AUTH_TOKEN = "your auth token"
+   LABTRAIL_TWILIO_FROM = "+15005550006"
+   ```
+6. Restart the app.
+7. On the share form, enter the recipient phone starting with `+` and the
+   country code, for example `+14155552671`. A number without the `+` is refused.
+8. After **Send now**, click **Text the link and code**, check the preview, and
+   click **Confirm and send**.
+
+The text is short: LabTrail, synthetic demo data, the link, the access code,
+and the expiry date.
+
+Resend or SendGrid can be used instead of Gmail. Set `LABTRAIL_RESEND_API_KEY`
+or `LABTRAIL_SENDGRID_API_KEY`, and `LABTRAIL_EMAIL_FROM`. If both HTTP
+providers are filled in, set `LABTRAIL_EMAIL_PROVIDER` to `resend` or
+`sendgrid`. If the SMTP settings above are complete, SMTP is used. A partly
+filled provider is reported on the Share page and is not treated as the Outbox.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- USAGE -->
@@ -289,8 +370,11 @@ fictional labs.
    no simple conversion exists. Click **Source** on any row to see where a value came from.
 4. **Share.** Keep *Glucose* selected and click **Prepare share** to see the masked pages
    and the structured JSON.
-5. **Send.** Tick the consent box and click **Send now**. Open the link in a new browser tab
-   and sign in as the clinician:
+5. **Send.** Tick the consent box and click **Send now**. The page shows the link
+   and the access code, and says they can be sent together. Click **Email the link
+   and code**, read the preview, and click **Confirm and send**. With no email
+   provider configured, the message appears in the **Outbox** and is not actually
+   sent. Open the link in a new browser tab and sign in as the clinician:
 
    | Field | Value |
    | :--- | :--- |
@@ -374,7 +458,7 @@ pen note rather than native text.
 | :--- | :--- |
 | Record at rest | Serialized, compressed, and encrypted with **AES-256-GCM** under an **Argon2id** key from the passphrase. The file header is authenticated, so its settings cannot be weakened. |
 | Shared bundle | Encrypted with a fresh AES-256-GCM key bound to the grant id and schema version. The key is split by **XOR** into two halves: one in the link, one held by the grant service, which therefore cannot read the share. |
-| Recipient access | Link **plus** recipient email **plus** a 6-digit code sent separately. Five wrong attempts lock the share and destroy the server's key half. |
+| Recipient access | Link **plus** recipient email **plus** a 6-digit access code. Email or text can carry the link and the code together. Five wrong attempts lock the share and destroy the server's key half. |
 | Revocation and expiry | Both destroy the server's key half; access ends immediately. |
 | Access log | Every registration, open, denial, lock, and revocation is recorded in a **SHA-256 hash chain** the patient can verify. |
 | Source pages | Shared only as flattened images with every other line masked, and only after the patient confirms the page's line list is complete and an **OCR leak check** finds no hidden text. |
@@ -551,6 +635,7 @@ LabTrail/
 ├── labtrail_algorithms.py      # Review queue, normalization, comparability, share selection
 ├── labtrail_redaction.py       # Flattened page masking and OCR leak check
 ├── labtrail_sharing.py         # Encrypted send, key split, grant service, revocation
+├── labtrail_delivery.py        # Email and SMS adapters; on-screen outbox when unconfigured
 ├── labtrail_vault.py           # Passphrase-encrypted record file
 ├── models.py                   # Domain classes
 ├── reference/lab_tests.csv     # Versioned test catalog (191 tests)
@@ -574,7 +659,7 @@ LabTrail/
 - [x] Versioned test catalog, patient-added tests, automatic rejection of ID lines
 - [x] Cross-lab timeline with unit rules, comparability markers, and context notes
 - [x] Masked source pages with patient-confirmed coverage and OCR leak check
-- [x] Encrypted send, recipient view, access code, lockout, revocation, access log
+- [x] Encrypted send, recipient view, access code, email or SMS delivery (outbox when unconfigured), lockout, revocation, access log
 - [x] Passphrase-encrypted record file
 - [x] Second OCR pass for text whole-page OCR misses on scans (letterheads, side columns)
 - [ ] Review unit-less ratio rows (e.g. `LDL / HDL 1.65`) and text results on unparsed lines
@@ -598,6 +683,13 @@ known problems.
   host's servers, not in the patient's browser as the design requires.
 * **Link key placement.** The design keeps the link's key half in the URL fragment (`#`);
   Streamlit cannot read fragments, so the demo uses a query parameter.
+* **Email and text.** Automatic email and SMS run only when provider secrets are
+  set. Otherwise the Share page keeps the message in an Outbox and does not send
+  it. A Twilio trial account can text only verified numbers, and US A2P 10DLC
+  registration is required before texting arbitrary US numbers. Anyone who can
+  open the inbox or phone has both the link and the access code. The recipient
+  email is still checked, five wrong codes lock the share, and revoke or expiry
+  still destroys the server's key half.
 * **OCR coverage.** A second pass re-reads ink the whole-page OCR pass skips (letterheads,
   side columns, rotated margin notes, low-contrast type) and adds those lines so they can be
   reviewed and masked. Strokes that still produce no readable line are not in

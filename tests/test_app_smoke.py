@@ -44,6 +44,9 @@ def _assert_no_interpretation(at: AppTest, page: str) -> None:
 @pytest.mark.parametrize("storage", ["folder", "database"])
 def test_upload_confirm_review_timeline_share(tmp_path, monkeypatch, storage) -> None:
     monkeypatch.setenv("LABTRAIL_SERVER_DIR", str(tmp_path))
+    from labtrail_delivery import DELIVERY_SETTING_KEYS
+    for key in DELIVERY_SETTING_KEYS:
+        monkeypatch.delenv(key, raising=False)
     if storage == "database":
         monkeypatch.setenv("LABTRAIL_DATABASE_URL", f"sqlite:///{tmp_path / 'grants.db'}")
     else:
@@ -128,7 +131,32 @@ def test_upload_confirm_review_timeline_share(tmp_path, monkeypatch, storage) ->
     assert any("Active" in m.value for m in at.markdown)
     expected_store = "sqlite database (persistent)" if storage == "database" else "local folder"
     assert any(expected_store in c.value for c in at.caption)
+    assert any("sends the link and the access code together" in i.value for i in at.info)
+    assert "not in the same email" not in _visible_text(at)
+    assert "nothing is emailed automatically" not in _visible_text(at)
     _assert_no_interpretation(at, "Share/sent")
+
+    # --- Demo outbox: no provider keys, so email is not actually sent
+    _click(at, "Email the link and code")
+    assert any("Confirm: send this email" in i.value for i in at.info)
+    assert not any(getattr(w, "value", "") == "Outbox — not actually sent. No provider is configured, so LabTrail kept the message on this screen." for w in at.warning)
+    previews = [c.value for c in at.get("code") if "synthetic demo data" in c.value]
+    assert len(previews) == 1
+    assert sent["link"] in previews[0] and sent["code"] in previews[0]
+    assert "Glucose" not in previews[0] and "mg/dL" not in previews[0]
+    _click(at, "Confirm and send")
+    assert not at.exception
+    assert any("not actually sent" in w.value for w in at.warning)
+    assert any("demo outbox (not actually sent)" in message for _when, message in at.session_state["activity"])
+    assert any("demo outbox (not actually sent)" in c.value for c in at.caption)
+    assert any(sent["code"] in message and sent["link"] in message for _when, message in at.session_state["activity"])
+    _assert_no_interpretation(at, "Share/outbox")
+
+    # A second click on the same channel is refused.
+    _click(at, "Email the link and code")
+    _click(at, "Confirm and send")
+    assert any("does not send it twice" in e.value for e in at.error)
+    assert any("failed (" in message and "email" in message for _when, message in at.session_state["activity"])
 
     # --- Clinician opens the link in a separate session
     query = dict(part.split("=", 1) for part in sent["link"].split("?", 1)[1].split("&"))
@@ -153,6 +181,10 @@ def test_upload_confirm_review_timeline_share(tmp_path, monkeypatch, storage) ->
     # --- Patient revokes; the open viewer loses access on its next refresh
     _click(at, "Revoke")
     assert any("Revoked" in m.value for m in at.markdown)
+    _click(at, "Email the link and code")
+    _click(at, "Confirm and send")
+    assert any("revoked" in e.value.lower() for e in at.error)
+    assert any("failed (" in message and "revoked" in message.lower() for _when, message in at.session_state["activity"])
     viewer.run()
     assert any("has ended" in e.value for e in viewer.error)
     assert not viewer.dataframe

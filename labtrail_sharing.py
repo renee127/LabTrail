@@ -4,7 +4,9 @@ Patient side (`send_share`): the share bundle is encrypted with AES-256-GCM unde
 a fresh random Grant_Key, with canonical AAD {"grant_id", "schema_version"}.
 Grant_Key is split 2-of-2 by XOR into a random Server_Share, registered with the
 grant service, and a Recipient_Share that travels only in the link. The
-clinician also needs a 6-digit code delivered separately (FR-22).
+clinician also needs the recipient email and a 6-digit code. The code is not
+part of the link. Email or SMS may carry the link and the code together
+(FR-22); that delivery lives in labtrail_delivery.
 
 Grant service (`ShareServer`): a stand-in for the blind grant store, kept in a
 SQL database when one is configured (LABTRAIL_DATABASE_URL) or a local folder.
