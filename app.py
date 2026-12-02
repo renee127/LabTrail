@@ -38,6 +38,20 @@ from labtrail_reliability import (
     summarize_extraction,
 )
 from labtrail_redaction import rasterize_pdf_page, redact_source_page
+from labtrail_delivery import (
+    DELIVERY_NOTICE,
+    DELIVERY_SETTING_KEYS,
+    FOOTER_NOTE,
+    OUTBOX_WARNING,
+    activity_line,
+    attempt_delivery,
+    compose_share_message,
+    latest_status_lines,
+    load_delivery_config,
+    mode_caption,
+    normalize_e164,
+    outcome_record,
+)
 from labtrail_sharing import AccessDenied, ShareDecryptionError, ShareServer, StorageUnavailable, b64url, open_share, send_share, unb64url
 from labtrail_vault import MIN_PASSPHRASE_LENGTH, VaultError, decrypt_record, encrypt_record
 from labtrail_workflow import (
@@ -1270,7 +1284,157 @@ def _base_url() -> str:
     return url.split("?", 1)[0].rstrip("/")
 
 
-def _prepare(analytes, range_start, range_end, recipient, recipient_email, valid_days) -> None:
+def _delivery_secrets() -> dict:
+    """Delivery keys from Streamlit secrets. A missing secrets file means none are set."""
+    try:
+        secrets = st.secrets
+    except Exception:
+        return {}
+    found = {}
+    for key in DELIVERY_SETTING_KEYS:
+        try:
+            if key not in secrets:
+                continue
+            value = secrets[key]
+        except Exception:
+            continue
+        if value is not None and str(value).strip():
+            found[key] = value
+    return found
+
+
+def _delivery_config():
+    return load_delivery_config(environ=os.environ, secrets=_delivery_secrets())
+
+
+def _grant_status(server: ShareServer, grant_id: str, now: datetime) -> str:
+    try:
+        return server.status(UUID(grant_id), now)
+    except AccessDenied as denied:
+        return denied.reason
+
+
+def _commit_delivery(record: dict, message) -> None:
+    now = _now()
+    outcome = attempt_delivery(
+        message=message,
+        config=_delivery_config(),
+        deliveries=list(record.get("deliveries") or []),
+        grant_status=_grant_status(_server(), record["grant_id"], now),
+        now=now,
+    )
+    record.setdefault("deliveries", []).append(outcome_record(outcome, now))
+    _log(activity_line(outcome), now)
+
+
+def _show_delivery_feedback(record: dict) -> None:
+    deliveries = record.get("deliveries") or []
+    if not deliveries:
+        return
+    latest = deliveries[-1]
+    if latest["status"] == "failed":
+        st.error(f"The message was not sent. {latest['detail']}")
+    elif latest["status"] == "sent":
+        st.success(f"Sent to {latest['recipient']} by {latest['channel']} ({latest['provider']}).")
+    demos = [item for item in deliveries if item["status"] == "demo"]
+    if not demos:
+        return
+    st.warning(OUTBOX_WARNING)
+    for item in demos:
+        when = item["at"][:19].replace("T", " ")
+        kind = "Email" if item["channel"] == "email" else "Text"
+        st.write(f"**{kind}** to {item['recipient']} · {when}")
+        if item.get("subject"):
+            st.write(f"Subject: {item['subject']}")
+        st.code(item["body"], language=None)
+
+
+def _delivery_panel(record: dict) -> None:
+    """Confirm, then send the link and the code together, or keep them in the Outbox."""
+    grant_id = record["grant_id"]
+    config = _delivery_config()
+    st.caption(f"Email: {mode_caption(config.email)}. Text message: {mode_caption(config.sms)}.")
+    if config.email.mode == "misconfigured":
+        st.error(config.email.detail)
+    if config.sms.mode == "misconfigured":
+        st.error(config.sms.detail)
+
+    phone_key = f"delivery-phone-{grant_id}"
+    if phone_key not in st.session_state:
+        st.session_state[phone_key] = record.get("phone") or ""
+    phone = st.text_input(
+        "Recipient phone",
+        key=phone_key,
+        placeholder="+14155552671",
+        help="International form, starting with + and the country code. Example: +14155552671.",
+    )
+    pending = st.session_state.setdefault("pending_delivery", {})
+    email_col, sms_col = st.columns(2)
+    if email_col.button("Email the link and code", key=f"deliver-email-{grant_id}"):
+        pending[grant_id] = {"channel": "email", "recipient": record["email"]}
+    if sms_col.button("Text the link and code", key=f"deliver-sms-{grant_id}"):
+        try:
+            number = normalize_e164(phone)
+        except ValueError as error:
+            st.error(str(error))
+            pending.pop(grant_id, None)
+        else:
+            record["phone"] = number
+            pending[grant_id] = {"channel": "sms", "recipient": number}
+
+    current = pending.get(grant_id)
+    if current:
+        try:
+            message = compose_share_message(
+                channel=current["channel"],
+                recipient_name=record["recipient"],
+                recipient=current["recipient"],
+                link=record["link"],
+                access_code=record["code"],
+                expires_on=record["expires"],
+            )
+        except ValueError as error:
+            st.error(str(error))
+        else:
+            kind = "email" if message.channel == "email" else "text message"
+            st.info(f"Confirm: send this {kind} to {message.recipient}.")
+            st.write("**Message preview**")
+            if message.subject:
+                st.write(f"Subject: {message.subject}")
+            st.code(message.body, language=None)
+            st.caption(
+                "This is the message. The link in it is clickable in email, "
+                "and in a text message the phone links the address."
+            )
+            confirm, cancel = st.columns(2)
+            if confirm.button("Confirm and send", type="primary", key=f"deliver-confirm-{grant_id}"):
+                _commit_delivery(record, message)
+                pending.pop(grant_id, None)
+                st.rerun()
+            if cancel.button("Cancel", key=f"deliver-cancel-{grant_id}"):
+                pending.pop(grant_id, None)
+                st.rerun()
+    _show_delivery_feedback(record)
+
+    try:
+        fallback = compose_share_message(
+            channel="email",
+            recipient_name=record["recipient"],
+            recipient=record["email"],
+            link=record["link"],
+            access_code=record["code"],
+            expires_on=record["expires"],
+        )
+    except ValueError:
+        fallback = None
+    if fallback is not None:
+        st.link_button(
+            "Or open this in your email app (not sent by LabTrail)",
+            f"mailto:{record['email']}?subject={quote(fallback.subject)}&body={quote(fallback.body)}",
+        )
+
+
+def _prepare(analytes, range_start, range_end, recipient, recipient_email, valid_days, recipient_phone) -> None:
     ss = _state()
     now = _now()
     grant, selection, payload = build_share(
@@ -1294,7 +1458,7 @@ def _prepare(analytes, range_start, range_end, recipient, recipient_email, valid
             reason = _WITHHELD_REASONS.get(outcome.withheld_reason, f"withheld: {outcome.withheld_reason}")
             withheld.append({"label": label, "reason": reason})
     ss.prepared_share = {
-        "grant": grant, "email": recipient_email, "payload": payload,
+        "grant": grant, "email": recipient_email, "phone": recipient_phone, "payload": payload,
         "pages": pages, "withheld": withheld,
         "results": len(selection.observations), "notes": len(selection.context_notes),
     }
@@ -1322,6 +1486,8 @@ def _send_prepared() -> None:
         "grant_id": str(sent.grant_id),
         "recipient": grant.recipient_name,
         "email": prepared["email"],
+        "phone": prepared.get("phone") or "",
+        "deliveries": [],
         "analytes": [_labels().get(a, a) for a in grant.granted_analytes],
         "range": f"{grant.range_start} to {grant.range_end}",
         "expires": f"{grant.expires_at:%Y-%m-%d}",
@@ -1336,18 +1502,14 @@ def _send_prepared() -> None:
 
 
 def _show_sent(record: dict) -> None:
-    st.success(f"Sent to {record['recipient']}. Give them both of these, through different channels:")
-    st.write("**1. The link**")
+    st.success(f"Share ready for {record['recipient']}. The link and the access code can be sent together.")
+    st.write("**The link**")
     st.code(record["link"], language=None)
-    st.write("**2. The access code** (tell them by phone or text message, not in the same email)")
+    st.write("**The access code**")
     st.code(record["code"], language=None)
-    subject = quote("Lab results shared with you through LabTrail")
-    body = quote(
-        f"Hello {record['recipient']},\n\nI have shared some of my lab results with you. "
-        f"Open this link:\n\n{record['link']}\n\nI will send the access code separately. "
-        f"The link expires on {record['expires']}.\n"
-    )
-    st.link_button("✉️ Email the link (opens your email app)", f"mailto:{record['email']}?subject={subject}&body={body}")
+    st.info(DELIVERY_NOTICE)
+    st.subheader("Send the link and code")
+    _delivery_panel(record)
 
 
 def _sent_shares_panel() -> None:
@@ -1378,6 +1540,16 @@ def _sent_shares_panel() -> None:
                 server.revoke(grant_id, _now())
                 _log(f"Revoked share for {record['recipient']}")
                 st.rerun()
+            delivery_lines = latest_status_lines(record.get("deliveries") or [])
+            if delivery_lines:
+                for line in delivery_lines:
+                    top.caption(f"Delivery · {line}")
+            else:
+                top.caption("Delivery · no send attempt yet.")
+            shown = bool(ss.get("last_sent") and ss.last_sent.get("grant_id") == record["grant_id"])
+            if not shown:
+                with st.expander("Send the link and code"):
+                    _delivery_panel(record)
             opened = sum(e["event_type"] == "ACCESS_GRANTED" for e in events)
             denied = sum(e["event_type"] == "ACCESS_DENIED" for e in events)
             with st.expander(f"Access log · opened {opened}× · denied {denied}×"):
@@ -1412,14 +1584,23 @@ def page_share() -> None:
         start, end = st.columns(2)
         range_start = start.date_input("From", value=min(dates), format="YYYY-MM-DD")
         range_end = end.date_input("To", value=max(dates), format="YYYY-MM-DD")
-        name, email, days = st.columns([2, 2, 1])
+        name, email = st.columns(2)
         recipient = name.text_input("Recipient name", value="Dr. Synthetic Clinician")
         recipient_email = email.text_input("Recipient email", value="clinician@example.org")
-        valid_days = days.number_input("Valid for (days)", min_value=1, max_value=365, value=14)
+        phone_col, days_col = st.columns([3, 1])
+        recipient_phone = phone_col.text_input(
+            "Recipient phone (for a text message)",
+            value="",
+            placeholder="+14155552671",
+            help="Optional. International form, starting with + and the country code. Example: +14155552671.",
+        )
+        valid_days = days_col.number_input("Valid for (days)", min_value=1, max_value=365, value=14)
         submitted = st.form_submit_button("Prepare share", type="primary")
     if submitted:
         try:
-            _prepare(analytes, range_start, range_end, recipient, recipient_email, valid_days)
+            phone_text = "" if recipient_phone is None else str(recipient_phone).strip()
+            phone = normalize_e164(phone_text) if phone_text else ""
+            _prepare(analytes, range_start, range_end, recipient, recipient_email, valid_days, phone)
         except ValueError as error:
             st.error(str(error))
 
@@ -1458,10 +1639,7 @@ def page_share() -> None:
     if ss.get("last_sent"):
         _show_sent(ss.last_sent)
     _sent_shares_panel()
-    st.caption(
-        "Demo limits: the grant service runs inside this app, the link carries its key half "
-        "in a query parameter instead of the URL fragment, and nothing is emailed automatically."
-    )
+    st.caption(FOOTER_NOTE)
 
 
 # ---------------------------------------------------------------- recipient view
