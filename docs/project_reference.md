@@ -9,7 +9,7 @@ LabTrail is a patient-controlled record for laboratory results collected across 
 1. The patient uploads a PDF or image report and completes any missing report or identity details.
 2. The system extracts result rows as **candidates**, preserving original text, units, report page, and region.
 3. Deterministic rules map analytes, convert supported units, detect duplicates, and flag comparability changes. Unsupported conversions remain visible in their original units but do not enter canonical plots.
-4. The patient explicitly accepts, corrects, or rejects each candidate. Only accepted observations appear in timelines; every decision is auditable.
+4. The patient explicitly accepts, corrects, or rejects each candidate. Only accepted observations appear in timelines; every decision is auditable. Confirming every ready row at once is that same explicit decision: the patient acknowledges the review, current field values are saved through the single-row accept path, rejected rows stay rejected, and a row the single-row action would refuse is skipped.
 5. The patient may add dated context notes to relevant analyte timelines.
 6. To share, the patient selects a named clinician, analytes, date range, and expiry. LabTrail creates a read-only, immutable bundle with redacted source pages. The patient can revoke the grant.
 
@@ -50,7 +50,7 @@ The browser-to-server trust assumption matters: a compromised host could serve a
 
 ## Non-negotiable behavior
 
-- No candidate enters the accepted record without a recorded patient action.
+- No candidate enters the accepted record without a recorded patient action. Confirming many rows at once still requires that action, and it cannot accept a row the patient has rejected or a row that fails the single-row checks.
 - Never guess, coerce, or silently drop a missing or unconvertible value; retain and label exceptions.
 - Every displayed value must resolve to its source report and page. Withhold a recipient source page if its redaction region is missing or unreliable.
 - Recipient source pages must be flattened, text-free rasters with all ungranted rows removed or masked; verify that ungranted text cannot be recovered.

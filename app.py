@@ -8,6 +8,7 @@ is encrypted or stored on a server in this demo.
 import json
 import os
 import sys
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from hashlib import sha256
 from io import BytesIO
@@ -30,6 +31,7 @@ from labtrail_agent import (
 from labtrail_algorithms import find_duplicate_observation_groups, partition_review_queue
 from labtrail_reliability import (
     REGION_CONFIDENCE_FLOOR,
+    VALUE_CONFIDENCE_FLOOR,
     describe_candidate_reliability,
     extraction_activity_lines,
     share_activity_line,
@@ -95,8 +97,9 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _log(message: str) -> None:
-    _state().activity.append((_now().strftime("%H:%M:%S"), message))
+def _log(message: str, when: datetime | None = None) -> None:
+    moment = when or _now()
+    _state().activity.append((moment.strftime("%H:%M:%S"), message))
 
 
 # ---------------------------------------------------------------- upload
@@ -308,6 +311,345 @@ def _decide(candidate: CandidateExtraction, status: str) -> None:
     candidate.lifecycle_status = status
 
 
+def _noun(count: int, singular: str) -> str:
+    return f"{count} {singular if count == 1 else singular + 's'}"
+
+
+def _confidence_under_floor(candidate: CandidateExtraction) -> bool:
+    """Value, unit, or region confidence is under the same floors as the row caption."""
+    scores = candidate.field_confidences
+    return (
+        scores["value"] < VALUE_CONFIDENCE_FLOOR
+        or scores["unit"] < VALUE_CONFIDENCE_FLOOR
+        or scores["region"] < REGION_CONFIDENCE_FLOOR
+    )
+
+
+@dataclass
+class RowDraft:
+    """Field values currently shown for one waiting result row."""
+
+    candidate: CandidateExtraction
+    lab: str
+    collected: date
+    code: str
+    value: str
+    unit: str
+    reference: str
+    new_name: str
+    default_code: str
+
+
+def _row_edited(draft: RowDraft) -> bool:
+    """True when a prefilled field differs from what the row was filled in with."""
+    candidate = draft.candidate
+    if draft.new_name.strip():
+        return True
+    if draft.code != draft.default_code:
+        return True
+    reference = (draft.reference or "").strip() or None
+    return (
+        draft.value.strip() != (candidate.raw_value or "")
+        or draft.unit.strip() != (candidate.raw_unit or "")
+        or reference != candidate.reference_interval
+    )
+
+
+def _unmapped_analyte(draft: RowDraft) -> bool:
+    return not draft.new_name.strip() and draft.code == "(choose)"
+
+
+def _accept_fields(
+    draft: RowDraft, custom_analytes: dict[str, str]
+) -> tuple[object, dict[str, str], str | None]:
+    """Run the per-row Accept path without changing session state.
+
+    ``accept_candidate`` does the validation. A new test name is added only on
+    the returned copy of the test list, and only when acceptance succeeds.
+    """
+    working = dict(custom_analytes)
+    created_label = None
+    code = draft.code
+    if draft.new_name.strip():
+        code, created = add_custom_analyte(draft.new_name, working)
+        if created:
+            created_label = working[code]
+    observation = accept_candidate(
+        draft.candidate,
+        analyte_code=code,
+        value=draft.value,
+        unit=draft.unit,
+        reference_interval=draft.reference,
+        source_lab=draft.lab,
+        collected=draft.collected,
+        accepted_at=_now(),
+        custom_analytes=working,
+    )
+    return observation, working, created_label
+
+
+def _partition_ready(
+    drafts: list[RowDraft], custom_analytes: dict[str, str]
+) -> tuple[list[tuple[RowDraft, object, str | None]], list[tuple[RowDraft, str]], dict[str, str]]:
+    """Split rows into ones Accept would save and ones it would refuse."""
+    running = dict(custom_analytes)
+    ready: list[tuple[RowDraft, object, str | None]] = []
+    blocked: list[tuple[RowDraft, str]] = []
+    for draft in drafts:
+        try:
+            observation, running, created_label = _accept_fields(draft, running)
+        except ValueError as error:
+            blocked.append((draft, str(error)))
+        else:
+            ready.append((draft, observation, created_label))
+    return ready, blocked, running
+
+
+def _commit_one(draft: RowDraft) -> None:
+    """Save one row after its Accept button, or show why that button refused it."""
+    ss = _state()
+    try:
+        observation, custom, created_label = _accept_fields(draft, ss.custom_analytes)
+    except ValueError as error:
+        st.error(str(error))
+        return
+    ss.custom_analytes = custom
+    if created_label:
+        _log(f"Added “{created_label}” to your test list")
+    ss.observations.append(observation)
+    _decide(draft.candidate, "ACCEPTED")
+    how = "corrected" if observation.provenance_flag == "CORRECTED_BY_PATIENT" else "accepted"
+    _log(
+        f"{how.capitalize()} {_labels()[observation.analyte_code]} "
+        f"{observation.original_value} {observation.original_unit} from {draft.lab}"
+    )
+    st.rerun()
+
+
+def _render_result_row(report: dict, candidate: CandidateExtraction, labels: dict[str, str], analyte_options: list[str]) -> RowDraft:
+    """Show one result beside its source crop and return the fields as edited.
+
+    The fields are keyed widgets, not a form. A form holds what you type until
+    that form's own button is pressed, so Confirm all labs would store the
+    original text and drop the edits. The key is the candidate id, so an edit
+    stays on that row when another button reruns the page.
+    """
+    meta = report["confirmed"]
+    cid = candidate.candidate_id
+    with st.container(border=True):
+        crop_col, form_col = st.columns([2, 3])
+        with crop_col:
+            crop = _crop(report, candidate.page_number, candidate.bounding_box)
+            if crop is not None:
+                st.image(crop, caption=f"Source: page {candidate.page_number}")
+            st.caption(describe_candidate_reliability(candidate.model_identifier, candidate.field_confidences))
+            note = row_check_note(report.get("trace"), candidate.candidate_id)
+            if note:
+                st.caption(note)
+        with form_col:
+            suggested = suggest_analyte_code(candidate.raw_analyte_name, _state().custom_analytes)
+            default_code = suggested if suggested in analyte_options else "(choose)"
+            analyte_col, value_col, unit_col, ref_col = st.columns([3, 2, 2, 2])
+            code = analyte_col.selectbox(
+                f"Analyte (read as “{candidate.raw_analyte_name}”)",
+                analyte_options,
+                index=analyte_options.index(default_code),
+                format_func=lambda option: labels.get(option, option),
+                key=f"analyte-{cid}",
+            )
+            value = value_col.text_input("Value", value=candidate.raw_value or "", key=f"value-{cid}")
+            unit = unit_col.text_input("Unit", value=candidate.raw_unit or "", key=f"unit-{cid}")
+            reference = ref_col.text_input(
+                "Reference range", value=candidate.reference_interval or "", key=f"ref-{cid}"
+            )
+            new_name = st.text_input(
+                "Not in the list? Enter the test name",
+                key=f"newname-{cid}",
+                placeholder="" if suggested else candidate.raw_analyte_name,
+                help="If filled in, this name is used instead of the list above, and it "
+                "stays in your list for future uploads.",
+            )
+            accept_col, reject_col = st.columns(2)
+            accept = accept_col.button("Accept", type="primary", key=f"accept-{cid}", width="stretch")
+            reject = reject_col.button("Reject", key=f"reject-{cid}", width="stretch")
+    draft = RowDraft(
+        candidate=candidate,
+        lab=meta["lab"],
+        collected=meta["collected"],
+        code=code or "(choose)",
+        value=value or "",
+        unit=unit or "",
+        reference=reference or "",
+        new_name=new_name or "",
+        default_code=default_code,
+    )
+    if accept:
+        _commit_one(draft)
+    if reject:
+        _decide(candidate, "REJECTED")
+        _log(f"Rejected “{candidate.raw_analyte_name}” on {report['filename']}")
+        st.rerun()
+    return draft
+
+
+def _apply_batch(ready, blocked, custom: dict[str, str], rejected_count: int) -> None:
+    """Record a batch confirmation. Rejected rows are not in ``ready`` or ``blocked``."""
+    ss = _state()
+    when = _now()
+    edited = sum(1 for draft, _observation, _created in ready if _row_edited(draft))
+    ss.custom_analytes = custom
+    for _draft, _observation, created_label in ready:
+        if created_label:
+            _log(f"Added “{created_label}” to your test list", when)
+    for draft, observation, _created in ready:
+        ss.observations.append(observation)
+        _decide(draft.candidate, "ACCEPTED")
+    message = (
+        f"Batch review: accepted {_noun(len(ready), 'result')} "
+        f"({edited} edited) at {when:%Y-%m-%d %H:%M:%S} UTC."
+    )
+    if blocked:
+        message += f" Skipped {_noun(len(blocked), 'row')} that the Accept button would refuse."
+    message += f" Rejected rows left unchanged: {rejected_count}."
+    _log(message, when)
+
+
+def _batch_review_section(
+    drafts: list[RowDraft], labels: dict[str, str], rejected_count: int, other_count: int
+) -> None:
+    """Bottom-of-page summary and one confirmation for every ready row."""
+    ss = _state()
+    if ss.get("batch_review_reset_ack"):
+        ss["batch-review-ack"] = False
+        del ss["batch_review_reset_ack"]
+
+    ready, blocked, custom = _partition_ready(drafts, ss.custom_analytes)
+    blocked_reasons = {draft.candidate.candidate_id: reason for draft, reason in blocked}
+    edited_waiting = sum(1 for draft in drafts if _row_edited(draft))
+    under_floor = sum(1 for draft in drafts if _confidence_under_floor(draft.candidate))
+    unmapped = sum(1 for draft in drafts if _unmapped_analyte(draft))
+
+    st.divider()
+    with st.container(border=True):
+        st.subheader("Review all and confirm all labs")
+        st.caption(
+            "Look through the rows above. Each one stays next to the cropped image it was "
+            "read from. Change any field you need to, then confirm every row that is ready "
+            "in one step. Rows you already rejected stay rejected. A row the Accept button "
+            "would refuse stays waiting, and the reason is listed here. The values saved "
+            "are the values in the fields now."
+        )
+        waiting_col, edited_col, floor_col, unmapped_col, rejected_col = st.columns(5)
+        waiting_col.metric(
+            "Still waiting",
+            len(drafts),
+            help="Result rows on confirmed reports that still need a decision.",
+        )
+        edited_col.metric(
+            "Edited",
+            edited_waiting,
+            help="Waiting rows where the analyte, test name, value, unit, or reference range "
+            "differs from what was filled in.",
+        )
+        floor_col.metric(
+            "Confidence under 80%",
+            under_floor,
+            help="Waiting rows whose value, unit, or region confidence is under 80%. "
+            "Compare the source crop. These rows can still be confirmed.",
+        )
+        unmapped_col.metric(
+            "Unmapped analyte",
+            unmapped,
+            help="No test is selected and the test-name field is empty. Choose a test, "
+            "enter its name, or reject the row.",
+        )
+        rejected_col.metric(
+            "Already rejected",
+            rejected_count,
+            help="Rows already rejected, including identification lines set aside on upload. "
+            "They stay rejected.",
+        )
+        if under_floor:
+            st.caption(
+                f"{_noun(under_floor, 'waiting row')} "
+                f"{'has' if under_floor == 1 else 'have'} value, unit, or region confidence "
+                "under 80%. Confirming a row like this is allowed, the same as pressing Accept, "
+                "after you compare the source crop."
+            )
+        if other_count:
+            st.caption(
+                f"{_noun(other_count, 'line')} with no value and unit "
+                f"{'is' if other_count == 1 else 'are'} not part of this confirmation. "
+                "Use the reject button in the list above if "
+                f"{'that line is' if other_count == 1 else 'those lines are'} not results."
+            )
+        with st.expander(f"Review all rows still waiting ({len(drafts)})"):
+            st.caption(
+                "Every waiting result, with the values now in the fields and the source page. "
+                "The cropped image for each row is shown above."
+            )
+            table_rows = []
+            for draft in drafts:
+                reason = blocked_reasons.get(draft.candidate.candidate_id, "")
+                if draft.new_name.strip():
+                    analyte = draft.new_name.strip()
+                elif draft.code == "(choose)":
+                    analyte = "(choose a test)"
+                else:
+                    analyte = labels.get(draft.code, draft.code)
+                table_rows.append({
+                    "Lab": draft.lab,
+                    "Source page": f"page {draft.candidate.page_number}",
+                    "Read as": draft.candidate.raw_analyte_name,
+                    "Analyte": analyte,
+                    "Value": draft.value,
+                    "Unit": draft.unit,
+                    "Reference range": draft.reference,
+                    "Edited": "Yes" if _row_edited(draft) else "No",
+                    "Confidence under 80%": (
+                        "Under 80%" if _confidence_under_floor(draft.candidate) else "—"
+                    ),
+                    "Can confirm": "No" if reason else "Yes",
+                    "Why it stays waiting": reason or "—",
+                })
+            st.dataframe(pd.DataFrame(table_rows), hide_index=True, width="stretch")
+        if blocked:
+            st.markdown(
+                "**These rows will stay waiting.** The Accept button would refuse them. "
+                "Change the fields on that row, or press Reject."
+            )
+            for draft, reason in blocked:
+                st.caption(
+                    f"{draft.lab} · page {draft.candidate.page_number} · "
+                    f"“{draft.candidate.raw_analyte_name}” — {reason}"
+                )
+        acknowledged = st.checkbox(
+            "I have looked at every row still waiting and its source image, and I want "
+            "the current field values in my record.",
+            key="batch-review-ack",
+        )
+        confirm = st.button(
+            "Confirm all labs",
+            type="primary",
+            disabled=not (acknowledged and ready),
+            key="batch-review-confirm",
+        )
+        if not acknowledged:
+            st.caption(
+                "Check the box after you have looked at every waiting row. "
+                "The button stays disabled until you do."
+            )
+        elif not ready:
+            st.caption(
+                "Nothing can be confirmed yet. Each waiting row is listed above with the "
+                "reason the Accept button would refuse it."
+            )
+        if confirm and acknowledged and ready:
+            _apply_batch(ready, blocked, custom, rejected_count)
+            ss["batch_review_reset_ack"] = True
+            st.rerun()
+
+
 def _coverage_confirmation(report_id: UUID, report: dict) -> None:
     """After every line is decided, let the patient attest each page's line list."""
     result = report["result"]
@@ -377,7 +719,9 @@ def page_review() -> None:
     st.header("2 · Review extracted results")
     st.caption(
         "Every row needs your decision. Compare each proposed value with the cropped image "
-        "from the original report, correct anything that is wrong, then accept or reject it."
+        "from the original report, correct anything that is wrong, then accept or reject it. "
+        "For a long report, review the rows and confirm the ready ones together at the bottom "
+        "of this page."
     )
     confirmed = [(rid, r) for rid, r in ss.reports.items() if r["confirmed"]]
     if not confirmed:
@@ -391,6 +735,9 @@ def page_review() -> None:
             st.caption("These stay in your list for future uploads and are saved with your encrypted record.")
             for name in sorted(ss.custom_analytes.values(), key=str.casefold):
                 st.write(f"- {name}")
+    drafts: list[RowDraft] = []
+    rejected_count = 0
+    other_count = 0
     for report_id, report in confirmed:
         mandatory, standard = partition_review_queue(
             ss.candidates[c.candidate_id] for c in report["result"].candidates
@@ -398,6 +745,10 @@ def page_review() -> None:
         pending = mandatory + standard
         results = [c for c in pending if is_result_like(c)]
         other = [c for c in pending if not is_result_like(c)]
+        rejected_count += sum(
+            1 for c in report["result"].candidates if c.lifecycle_status == "REJECTED"
+        )
+        other_count += len(other)
         meta = report["confirmed"]
         st.subheader(f"{meta['lab']} · {meta['collected']}")
         trace = report.get("trace")
@@ -421,67 +772,10 @@ def page_review() -> None:
                     _log(f"Rejected {len(other)} non-result lines on {report['filename']}")
                     st.rerun()
 
-        for c in results:
-            with st.container(border=True):
-                crop_col, form_col = st.columns([2, 3])
-                with crop_col:
-                    crop = _crop(report, c.page_number, c.bounding_box)
-                    if crop is not None:
-                        st.image(crop, caption=f"Source: page {c.page_number}")
-                    st.caption(describe_candidate_reliability(c.model_identifier, c.field_confidences))
-                    note = row_check_note(report.get("trace"), c.candidate_id)
-                    if note:
-                        st.caption(note)
-                with form_col, st.form(f"review-{c.candidate_id}"):
-                    suggested = suggest_analyte_code(c.raw_analyte_name, ss.custom_analytes)
-                    a, v, u, r = st.columns([3, 2, 2, 2])
-                    code = a.selectbox(
-                        f"Analyte (read as “{c.raw_analyte_name}”)",
-                        analyte_options,
-                        index=analyte_options.index(suggested) if suggested else 0,
-                        format_func=lambda k: labels.get(k, k),
-                    )
-                    value = v.text_input("Value", value=c.raw_value or "")
-                    unit = u.text_input("Unit", value=c.raw_unit or "")
-                    ref = r.text_input("Reference range", value=c.reference_interval or "")
-                    new_name = st.text_input(
-                        "Not in the list? Enter the test name",
-                        key=f"newname-{c.candidate_id}",
-                        placeholder="" if suggested else c.raw_analyte_name,
-                        help="If filled in, this name is used instead of the list above, and it "
-                        "stays in your list for future uploads.",
-                    )
-                    accept_col, reject_col = st.columns(2)
-                    accept = accept_col.form_submit_button("Accept", type="primary", width="stretch")
-                    reject = reject_col.form_submit_button("Reject", width="stretch")
-                if accept:
-                    # Work on a copy so a failed accept never leaves a stray new test name.
-                    custom = dict(ss.custom_analytes)
-                    created = False
-                    try:
-                        if new_name.strip():
-                            code, created = add_custom_analyte(new_name, custom)
-                        observation = accept_candidate(
-                            c, analyte_code=code, value=value, unit=unit,
-                            reference_interval=ref, source_lab=meta["lab"],
-                            collected=meta["collected"], accepted_at=_now(),
-                            custom_analytes=custom,
-                        )
-                    except ValueError as error:
-                        st.error(str(error))
-                    else:
-                        ss.custom_analytes = custom
-                        if created:
-                            _log(f"Added “{custom[code]}” to your test list")
-                        ss.observations.append(observation)
-                        _decide(c, "ACCEPTED")
-                        how = "corrected" if observation.provenance_flag == "CORRECTED_BY_PATIENT" else "accepted"
-                        _log(f"{how.capitalize()} {_labels()[code]} {value} {unit} from {meta['lab']}")
-                        st.rerun()
-                if reject:
-                    _decide(c, "REJECTED")
-                    _log(f"Rejected “{c.raw_analyte_name}” on {report['filename']}")
-                    st.rerun()
+        for candidate in results:
+            drafts.append(_render_result_row(report, candidate, labels, analyte_options))
+    if drafts:
+        _batch_review_section(drafts, labels, rejected_count, other_count)
 
 
 # ---------------------------------------------------------------- timeline
