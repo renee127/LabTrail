@@ -183,6 +183,16 @@ sequenceDiagram
     UI-->>P: Lab, date, printed name for confirmation
     P->>UI: Confirm report is mine
 
+    opt Confirm every ready report at the top of Upload
+        UI-->>P: Note to review each laboratory and collection date
+        P->>UI: Acknowledge the review, then confirm all reports
+        loop Each report the Confirm report button would allow
+            UI->>UI: Save the laboratory and collection date now in the fields
+        end
+        Note over UI: Refused reports stay unconfirmed and are listed. Already confirmed reports stay confirmed.
+        UI->>UI: Activity log records the bulk confirmation
+    end
+
     loop Each extracted line
         UI-->>P: Proposed values beside a crop of the source page
         P->>UI: Accept, correct, or reject
@@ -230,7 +240,10 @@ that failed a check. It cannot accept a row. Nothing enters the record without
 the patient's explicit accept, correct, or batch confirmation. Batch confirmation
 is the optional step at the bottom of Review: one acknowledgement, then the same
 `accept_candidate` call for each ready row, using the edited fields. Rejected
-rows stay rejected, and a row Accept would refuse stays waiting. A source page
+rows stay rejected, and a row Accept would refuse stays waiting. Confirming
+reports in bulk, at the top of Upload, is the same kind of explicit step for the
+laboratory and collection date. It uses the values in the fields now, skips a
+report Confirm report would refuse, and does not accept result rows. A source page
 is shared only if the patient confirmed it complete and the masked image passes
 the OCR leak check.
 
@@ -324,7 +337,7 @@ Status: **Built** works end to end in the demo; **Partial** works with the state
 | Req. | Summary | Status | Where | Tests |
 |---|---|---|---|---|
 | FR-01 | Upload PDF, PNG, JPEG | Built (25 MiB and pixel limits) | `app.ingest`, `extract_document_ocr_line_candidates` | extraction, smoke |
-| FR-02 | Register report metadata | Partial: suggested lab, collection date (ISO, day/month or month/day when unambiguous, month names), and printed name ("Patient Name:", "Name:", or "Mr./Mrs./Ms."); patients confirm each printed name individually or confirm that all labs belong to them; no report date, ordering clinician, or type | `suggest_report_metadata`, `parse_report_date`, Upload page | workflow, text layer, smoke |
+| FR-02 | Register report metadata | Partial: suggested lab, collection date (ISO, day/month or month/day when unambiguous, month names), and printed name ("Patient Name:", "Name:", or "Mr./Mrs./Ms."); patients confirm each printed name individually or confirm that all labs belong to them. Confirm report, or Confirm all reports after a checkbox, saves the laboratory and collection date now in the fields. An empty laboratory or collection date is refused. No report date, ordering clinician, or type | `suggest_report_metadata`, `parse_report_date`, Upload page | workflow, text layer, smoke, bulk confirm |
 | FR-03 | Extract candidate rows with location | Partial: analyte, value, unit, range, flag, page, box. The agent plans the read, checks rows, and may re-read a failed row; no specimen type | `labtrail_agent`, `labtrail_extraction` | agent, extraction, text layer, benchmark |
 | FR-04 | Map analytes to codes | Partial: 191 tests from the versioned table `reference/lab_tests.csv` suggested from printed names, abbreviations, and OCR look-alikes (ambiguous names are never guessed); patient chooses, or enters a new test name that is kept in their encrypted record and suggested on later uploads; internal codes, not LOINC | `suggest_analyte_code`, `load_analyte_table`, `add_custom_analyte` | workflow, smoke |
 | FR-05 | Deterministic unit outcomes | Built: unit rules for glucose and lipids; other tests are charted as reported only when every result shares one unit; text results ("Negative", "<0.5") are kept as printed and listed | `normalize_value`, `CONVERSION_FACTORS`, `plan_chart` | algorithms, workflow |
@@ -343,7 +356,7 @@ Status: **Built** works end to end in the demo; **Partial** works with the state
 | FR-18 | Full export | Partial: share JSON (schema v1) and encrypted record file; no JSON/CSV bundle with source files | `build_share`, `labtrail_vault` | schema, vault |
 | FR-19 | Flattened, masked source pages | Built, after patient-confirmed coverage | `redact_source_page`, `confirm_page_coverage` | redaction, workflow, smoke |
 | FR-20 | Withhold unreliable pages | Built | `redact_source_page` | redaction, workflow |
-| FR-21 | Confirm identity per lab rendering | Partial: confirmed once per lab and printed name; `ConfirmedIdentity` not persisted separately | Upload page | smoke |
+| FR-21 | Confirm identity per lab rendering | Partial: confirmed once per lab and printed name; `ConfirmedIdentity` not persisted separately. Confirm all reports uses the same name check: an unchecked name stays unconfirmed when that check is on, and confirming that all labs belong to the patient does not ask for each printed name | Upload page | smoke, bulk confirm |
 | FR-22 | Recipient second factor | Built: link plus email and 6-digit code; lock after 5 failures | `open_share`, `ShareServer.retrieve` | sharing, smoke |
 | FR-23 | Patient-held keys and recovery | Partial: passphrase-encrypted record file; no recovery phrase | `labtrail_vault` | vault |
 | FR-24 | Retraction | Partial: retracted values leave the timeline and new shares; already-sent shares are not refreshed (revoke and resend) | Timeline page | workflow |
@@ -352,6 +365,7 @@ Test files: `tests/test_labtrail_algorithms.py` (algorithms), `test_labtrail_wor
 (workflow), `test_labtrail_extraction.py` (extraction), `test_labtrail_redaction.py`
 (redaction), `test_labtrail_vault.py` (vault), `test_share_payload_schema.py` and
 `test_candidate_extraction_schema.py` (schema), `test_app_smoke.py` (smoke), `test_batch_review.py` (batch confirm),
+`test_bulk_confirm.py` (bulk report confirm),
 `test_text_layer_and_metadata.py` (text layer), `test_labtrail_reliability.py`
 (repeatability and pass/fail verdict), `test_labtrail_agent.py` (plan, retries,
 budget, never-accept, and trace). Extraction accuracy, repeatability, and the
@@ -361,7 +375,7 @@ traces are in [agent_traces](agent_traces/).
 
 ## 7. Validation summary
 
-- **358 automated tests** (3 skipped) run on every push (GitHub Actions), including a test that
+- **348 automated tests** (3 skipped) run on every push (GitHub Actions), including a test that
   drives the real app through upload, review, timeline, redacted share, and
   encrypted save. The reliability verdict logic and the agent (plan, retry, budget,
   never-accept, trace) have their own tests. The OCR harness is not a CI job.

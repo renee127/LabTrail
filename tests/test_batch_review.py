@@ -14,6 +14,11 @@ def _click(at: AppTest, label_prefix: str, index: int = 0) -> None:
     at.run(timeout=120)
 
 
+def _confirm_next_report(at: AppTest) -> None:
+    next(box for box in at.checkbox if box.label.startswith("This name refers to me")).check()
+    _click(at, "Confirm report")
+
+
 def _visible_text(at: AppTest) -> str:
     parts: list[str] = []
 
@@ -64,8 +69,7 @@ def test_batch_confirm_saves_edits_skips_blocked_rows_and_leaves_rejections() ->
     at.run()
     _click(at, "Load 3 synthetic sample reports")
     for _ in range(2):
-        at.checkbox[0].check()
-        _click(at, "Confirm report")
+        _confirm_next_report(at)
     at.sidebar.radio[0].set_value("Review")
     at.run()
     assert not at.exception

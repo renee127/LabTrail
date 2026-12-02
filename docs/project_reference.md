@@ -6,7 +6,7 @@ LabTrail is a patient-controlled record for laboratory results collected across 
 
 ## Core user workflow
 
-1. The patient uploads a PDF or image report and completes any missing report or identity details.
+1. The patient uploads a PDF or image report and completes any missing report or identity details. Confirming every ready report at once is that same confirmation: the patient acknowledges they reviewed each laboratory and collection date (and the printed name, when that check is on), the current field values are saved through the single-report confirm path, reports already confirmed stay confirmed, and a report the single-report action would refuse is skipped. Confirming a report still does not accept its result rows.
 2. The system extracts result rows as **candidates**, preserving original text, units, report page, and region.
 3. Deterministic rules map analytes, convert supported units, detect duplicates, and flag comparability changes. Unsupported conversions remain visible in their original units but do not enter canonical plots.
 4. The patient explicitly accepts, corrects, or rejects each candidate. Only accepted observations appear in timelines; every decision is auditable. Confirming every ready row at once is that same explicit decision: the patient acknowledges the review, current field values are saved through the single-row accept path, rejected rows stay rejected, and a row the single-row action would refuse is skipped.
