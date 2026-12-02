@@ -59,6 +59,7 @@
     <li><a href="#usage">Usage</a></li>
     <li><a href="#security-and-privacy">Security and Privacy</a></li>
     <li><a href="#validation">Validation</a></li>
+    <li><a href="#reliability-and-testing">Reliability and Testing</a></li>
     <li><a href="#project-structure">Project Structure</a></li>
     <li><a href="#roadmap">Roadmap</a></li>
     <li><a href="#limitations">Limitations</a></li>
@@ -102,11 +103,12 @@ LabTrail turns that folder of PDFs into one longitudinal record that the patient
 | :--- | :--- |
 | 📄 **Import** | PDF, PNG, and JPEG uploads. Native PDFs are read from their embedded text layer; scans and photos are read with OCR (deskew, lighting correction, upscaling), then a second pass for letterheads, side columns, and other text the first pass skips. |
 | 🪪 **Identity check** | Suggests the lab, collection date, and printed patient name; patients can verify each printed name individually or confirm all uploaded labs belong to them. |
-| ✅ **Review** | Each extracted row is shown beside its source crop for accept, correct, or reject. Identification lines (name, DOB, MRN, address) are rejected automatically and can be restored. |
+| ✅ **Review** | Each extracted row is shown beside its source crop for accept, correct, or reject, with the extraction method and per-field confidence. Identification lines (name, DOB, MRN, address) are rejected automatically and can be restored. |
 | 🧬 **Test catalog** | 191 tests from a versioned reference table, with OCR-tolerant name matching; patients can add missing test names to their own list. |
 | 📈 **Timeline** | One chart per test across labs, using versioned unit rules (e.g. glucose mmol/L → mg/dL), comparability markers, and dated context notes. Unconvertible and text results are listed, never guessed. |
 | 🔗 **Sharing** | Choose tests, dates, recipient, and expiry. Source pages are flattened with every other row masked and checked by OCR before sharing. **Send now** delivers an encrypted link plus a separate access code. |
 | ⛔ **Revocation** | One click destroys the server's half of the key; the link stops working and an open viewer loses access on refresh. A hash-chained access log records every attempt. |
+| 📏 **Reliability** | A harness re-extracts the synthetic set, checks repeatability and perturbed scans, and prints pass/fail against fixed thresholds. Pages under the confidence floor, or failing the OCR leak check, are withheld. |
 | 🔒 **Encrypted record** | Save and reopen the whole record as a passphrase-encrypted `.vault` file. |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -132,25 +134,26 @@ LabTrail turns that folder of PDFs into one longitudinal record that the patient
 
 ```mermaid
 flowchart TB
-    subgraph record["Build the record"]
-        direction LR
-        A["📄 Upload<br/>PDF / image"] --> B["🔍 Extract<br/>text layer or OCR"]
-        B --> C["🪪 Confirm<br/>lab, date, name"]
-        C --> D["✅ Review<br/>accept · correct · reject"]
-    end
-    subgraph share["Use and share it"]
-        direction LR
-        E["📈 Timeline<br/>units, flags, notes"] --> F["🔗 Share<br/>masked pages + JSON"]
-        F --> G["🔐 Send<br/>encrypted link + code"]
-        G --> H["👩‍⚕️ Clinician view<br/>read-only, revocable"]
-    end
-    record --> share
+    A["Upload PDF or image"] --> B["Extract lines<br/>text layer or OCR"]
+    B --> C["Confirm lab, date, and name"]
+    C --> D["Patient review<br/>source crop, method, confidence<br/>accept, correct, or reject"]
+    D --> E["Timeline"]
+    D --> F["Prepare a share"]
+    F --> G{"Region confidence at least 80%,<br/>page confirmed complete,<br/>and OCR leak check passes?"}
+    G -->|yes| H["Masked page included"]
+    G -->|no| I["Page withheld<br/>reason in the activity log"]
+    B -.-> J["Reliability harness<br/>accuracy, repeatability,<br/>pass or fail vs thresholds"]
+    E --> K["Encrypted link and code"]
+    H --> K
+    K --> L["Clinician view<br/>read-only, revocable"]
 ```
 
 The Streamlit UI (`app.py`) only orchestrates. Every rule a reviewer might question (what
-counts as a correction, how units convert, what a share may contain, how keys are split)
-lives in plain Python modules with their own tests. Component, class, sequence, and state
-diagrams, plus requirement-by-requirement coverage, are in
+counts as a correction, how units convert, what a share may contain, how keys are split,
+when a page is withheld) lives in plain Python modules with their own tests. The harness
+is the project's Reliability/Testing feature: it checks the extractor on synthetic
+reports and does not accept anything into the record. Component, class, sequence, and
+state diagrams, plus requirement-by-requirement coverage, are in
 **[docs/implementation.md](docs/implementation.md)**.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -304,26 +307,79 @@ the real UI through upload, review, timeline, share, send, revoke, and save):
 python3 -m pytest -q
 ```
 
-Measure extraction accuracy against hand-labeled ground truth:
+Measure extraction accuracy, repeatability, and the pass/fail verdict:
 
 ```sh
 python3 scripts/benchmark_extraction.py
 ```
 
-Latest results (*row exact* means value, unit, and reference range all correct):
+Latest row-exact results on Tesseract 5.3.4 are in
+[Reliability and Testing](#reliability-and-testing). Native PDFs meet the 98% target.
+Simulated scans, flagged scans, and phone photos do not meet the 90% target. OCR can
+misread a digit and still look plausible (3.1 read as 31), which is why every value
+requires patient review.
 
-| Condition | Rows | Row exact |
-| :--- | ---: | ---: |
-| Native PDF | 9 | **100%** |
-| Native PDF, H/L flag column | 9 | **100%** |
-| Simulated scan | 27 | **96%** |
-| Simulated scan, flag column | 27 | **74%** |
-| Simulated phone photo | 27 | **44%** |
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-Details, every miss, and the pre-improvement baseline are in
-[docs/benchmark_results.md](docs/benchmark_results.md) and
-[docs/benchmark_baseline.md](docs/benchmark_baseline.md). OCR can misread a digit and still
-look plausible (3.1 read as 9.1), which is why every value requires patient review.
+<!-- RELIABILITY -->
+## Reliability and Testing
+
+This is the project's **Reliability/Testing** AI feature for the local extractor (PDF text
+layer and Tesseract OCR). The reliability system measures that extractor and changes
+what the app will share.
+
+Every measured row comes from a synthetic report with hand-labeled ground truth, every
+value stays tied to that source, and nothing enters the record without patient review.
+
+Run it from the repository root:
+
+```sh
+python3 scripts/benchmark_extraction.py
+```
+
+The command prints the report and writes
+[docs/benchmark_results.md](docs/benchmark_results.md). Add `--strict` to exit 1 unless
+every condition meets its design target. Without `--strict`, the process exits 0 when
+the required gates hold, and image misses stay marked **FAIL** in the report. Those
+misses are not relabeled as passes.
+
+The harness is not a CI job. Image scores move between Tesseract builds, and on the
+Ubuntu 24.04 build used here they are under the 90% target, so a required CI run would
+stay red. The pass/fail rules are covered in CI by `tests/test_labtrail_reliability.py`.
+
+What one run measures, on the three synthetic labs:
+
+| Check | What "agree" means |
+| :--- | :--- |
+| Row exact | Value, unit, and reference range match ground truth. Design targets: ≥ 98% for machine PDFs, ≥ 90% for scans and photos. |
+| Same-bytes repeatability | A second extraction of the identical file matches the first on every extracted result row. Required at 100%. |
+| Perturbation agreement | Ground-truth analytes match across the three simulated scan or photo seeds. Two identical misses count as agreement, so this is not a second accuracy score. |
+
+Current run, Tesseract 5.3.4, 2026-12-02. An earlier writeup used Tesseract 5.5.4
+(2026-11-13) and recorded plain scans at 96% and photos at 44%. That was a different
+OCR build. The table below is this run:
+
+| Condition | Design target | Row exact | Repeatability | Perturbation agreement | Verdict |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| Native PDF | ≥ 98% | 100% (9/9) | 100% (9/9) | n/a | **PASS** |
+| Native PDF, H/L flag column | ≥ 98% | 100% (9/9) | 100% (9/9) | n/a | **PASS** |
+| Simulated scan | ≥ 90% | 89% (24/27) | 100% (27/27) | 78% (21/27) | **FAIL** |
+| Simulated scan, flag column | ≥ 90% | 81% (22/27) | 100% (26/26) | 70% (19/27) | **FAIL** |
+| Simulated phone photo | ≥ 90% | 26% (7/27) | 100% (25/25) | 7% (2/27) | **FAIL** |
+
+Phone-photo OCR does not meet the 90% target (7 of 27 rows exact, and only 2 of 27
+perturbed analyte pairs agree). On Tesseract 5.3.4, plain scans (24/27) and flagged
+scans (22/27) miss 90% as well. Repeatability was exact on every condition: the same
+file produced the same result rows the second time, including the same mistakes.
+
+The measurements are not only a side script. The app uses the same kind of signal:
+
+* Review shows how each row was read (PDF text layer, OCR, or OCR second pass) and the
+  confidence stored for the value, unit, analyte, and region. Every row still requires
+  a decision. A confidence under 80% is called out on that row.
+* A source page is withheld from a share when any region confidence is under 80%, when
+  the patient has not confirmed the page, or when the OCR leak check fails. The activity
+  log records the upload's extraction methods and each withheld page's reason.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -335,6 +391,7 @@ LabTrail/
 ├── app.py                      # Streamlit UI: patient pages and recipient view
 ├── labtrail_workflow.py        # Test catalog, unit rules, review, timeline, share, metadata
 ├── labtrail_extraction.py      # PDF text layer + OCR line extraction
+├── labtrail_reliability.py     # Repeatability, thresholds, and pass/fail verdict
 ├── labtrail_algorithms.py      # Review queue, normalization, comparability, share selection
 ├── labtrail_redaction.py       # Flattened page masking and OCR leak check
 ├── labtrail_sharing.py         # Encrypted send, key split, grant service, revocation
@@ -343,7 +400,7 @@ LabTrail/
 ├── reference/lab_tests.csv     # Versioned test catalog (191 tests)
 ├── schemas/                    # Extraction result and share payload JSON schemas
 ├── samples/                    # Synthetic reports and hand-labeled ground truth
-├── scripts/                    # Sample generator and extraction benchmark
+├── scripts/                    # Sample generator and extraction reliability harness
 ├── tests/                      # pytest suite, including end-to-end app tests
 └── docs/                       # Design report, implementation notes, benchmarks, archive
 ```
@@ -355,7 +412,8 @@ LabTrail/
 
 - [x] Upload, identity confirmation, and review with source crops
 - [x] Native PDF text-layer extraction; OCR with deskew and lighting correction
-- [x] Extraction benchmark with hand-labeled ground truth
+- [x] Extraction reliability harness: repeatability, perturbation agreement, pass/fail verdict
+- [x] Review shows extraction method and confidence; share withholds unreliable pages
 - [x] Versioned test catalog, patient-added tests, automatic rejection of ID lines
 - [x] Cross-lab timeline with unit rules, comparability markers, and context notes
 - [x] Masked source pages with patient-confirmed coverage and OCR leak check
@@ -388,6 +446,10 @@ known problems.
   reviewed and masked. Strokes that still produce no readable line are not in
   the line list; the patient's page confirmation remains the safeguard. A recovered line
   whose box is too small for the REDACTED label withholds that page rather than sharing it.
+* **Extraction targets.** On Tesseract 5.3.4, simulated scans are 89% row exact (24/27),
+  flagged scans 81% (22/27), and phone photos 26% (7/27). All three are under the 90%
+  design target. An earlier run on Tesseract 5.5.4 scored scans at 96% and photos at 44%.
+  Neither photo result meets the target. Same-file repeatability on 5.3.4 was 100%.
 * **Barcodes and QR codes** are images, not text, and are never masked.
 * **Synthetic data only.** The benchmark uses one font and simulated scans.
 

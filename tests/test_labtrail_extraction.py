@@ -492,6 +492,7 @@ def test_second_pass_merge_drops_repeats_and_keeps_new_lines() -> None:
     fresh = _RecognizedLine("MRN 88422190", (800, 40, 980, 70), 93, ())
     merged = _merge_ocr_lines([primary], [repeat, fresh])
     assert [line.text for line in merged] == ["MRN 88422190", "Glucose 104 mg/dL 70-99"]
+    assert [line.recovered for line in merged] == [True, False]
 
 
 def test_second_pass_replaces_a_weak_banner_read_when_the_reread_overlaps_it() -> None:

@@ -54,6 +54,8 @@ _MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 # layer, which is exact, instead of relying on OCR alone.
 _TEXT_LAYER_MIN_CHARS = 20
 _TEXT_LAYER_MODEL = "pdf-text-layer"
+OCR_LINE_MODEL = "tesseract-ocr-line"
+OCR_SECOND_PASS_MODEL = "tesseract-ocr-second-pass"
 _TEXT_LAYER_CONFIDENCE = 0.99
 # OCR lines mostly covered by text-layer lines are duplicates and are dropped;
 # the rest (text drawn as images, such as logos or letterheads) are kept so
@@ -623,6 +625,7 @@ class _RecognizedLine:
     box: tuple[int, int, int, int]
     confidence: float
     word_boxes: tuple[tuple[int, int, int, int], ...]
+    recovered: bool = False
 
 
 def _alnum_key(text: str) -> str:
@@ -1119,8 +1122,9 @@ def _merge_ocr_lines(
     for line in sorted(recovered, key=lambda item: (-item.confidence, item.box[1], item.box[0])):
         if _is_duplicate_recovery(line, accepted):
             continue
-        kept.append(line)
-        accepted.append(line)
+        marked = replace(line, recovered=True)
+        kept.append(marked)
+        accepted.append(marked)
     retained_weak = [
         line
         for line in primary
@@ -1208,7 +1212,9 @@ def extract_ocr_line_candidates(
                     "unit": confidence if raw_unit is not None else 0.0,
                     "region": confidence,
                 },
-                model_identifier="tesseract-ocr-line",
+                model_identifier=(
+                    OCR_SECOND_PASS_MODEL if line.recovered else OCR_LINE_MODEL
+                ),
                 model_version=model_version,
                 prompt_hash=prompt_hash,
                 extracted_at=extracted_at,

@@ -2,13 +2,24 @@
 
 Each synthetic report is rendered under several conditions (native PDF, a second
 layout, simulated scans, simulated phone photos). Every extracted row is compared
-with ground truth field by field. Results go to stdout and docs/benchmark_results.md.
+with ground truth field by field. The same file is extracted twice for
+repeatability, and the scan/photo seeds are compared for perturbation agreement.
+A pass/fail verdict is printed for each condition. Results go to stdout and
+docs/benchmark_results.md.
 
-Run from the repository root:  python3 scripts/benchmark_extraction.py
+Run from the repository root:
+
+    python3 scripts/benchmark_extraction.py
+    python3 scripts/benchmark_extraction.py --strict
+
+The command exits 0 when native-PDF accuracy and same-bytes repeatability hold.
+Image conditions that miss their design target are printed as FAIL either way.
+``--strict`` also exits 1 when any condition misses its design target.
 """
 
 import sys
-from collections.abc import Callable
+from collections import defaultdict
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from io import BytesIO
@@ -25,7 +36,20 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from labtrail_extraction import extract_document_ocr_line_candidates  # noqa: E402
 from labtrail_redaction import rasterize_pdf_page  # noqa: E402
+from labtrail_reliability import (  # noqa: E402
+    ConditionMeasurement,
+    ConditionVerdict,
+    RowSnapshot,
+    combine_agreements,
+    exit_status,
+    judge,
+    perturbation_pairs,
+    render_case_failures,
+    render_verdict_markdown,
+    repeatability_pairs,
+)
 from labtrail_workflow import (  # noqa: E402
+    ANALYTE_LABELS,
     is_result_like,
     suggest_analyte_code,
     suggest_report_metadata,
@@ -36,6 +60,8 @@ from make_synthetic_reports import PATIENT_NAME, REPORTS, render_report  # noqa:
 RESULTS_PATH = ROOT / "docs" / "benchmark_results.md"
 DEGRADED_SEEDS = (1, 2, 3)
 EXTRACTED_AT = datetime(2026, 1, 1, tzinfo=timezone.utc)
+# Two extractions of each rendered file. The second is only for repeatability.
+REPEAT_RUNS = 2
 
 
 # ---------------------------------------------------------------- conditions
@@ -120,11 +146,53 @@ class Score:
         return f"{100 * numerator / denominator:.0f}%" if denominator else "n/a"
 
 
-def score_document(score: Score, data: bytes, mime: str, report: dict, label: str) -> None:
-    result = extract_document_ocr_line_candidates(
+@dataclass
+class ObservedDocument:
+    """One rendered file, extracted REPEAT_RUNS times, plus its ground truth."""
+
+    label: str
+    report_file: str
+    runs: list[dict[str, RowSnapshot]]
+    truth: dict[str, RowSnapshot]
+
+
+def _extract(data: bytes, mime: str):
+    return extract_document_ocr_line_candidates(
         source_bytes=data, mime_type=mime, report_id=uuid4(),
         extraction_job_id=uuid4(), extracted_at=EXTRACTED_AT,
     )
+
+
+def _analyte_label(raw_name: str) -> str:
+    code = suggest_analyte_code(raw_name)
+    if code is None:
+        return raw_name
+    return ANALYTE_LABELS.get(code, raw_name)
+
+
+def rows_from_result(result) -> dict[str, RowSnapshot]:
+    """Result-like rows keyed by the suggested analyte name."""
+    rows: dict[str, RowSnapshot] = {}
+    for candidate in result.candidates:
+        if not is_result_like(candidate):
+            continue
+        key = _analyte_label(candidate.raw_analyte_name)
+        if key in rows:
+            key = f"{key} ({candidate.row_index})"
+        rows[key] = RowSnapshot(
+            candidate.raw_value, candidate.raw_unit, candidate.reference_interval
+        )
+    return rows
+
+
+def rows_from_truth(report: dict) -> dict[str, RowSnapshot]:
+    rows: dict[str, RowSnapshot] = {}
+    for name, value, unit, interval, _flag in report["rows"]:
+        rows[_analyte_label(name)] = RowSnapshot(value, unit, interval)
+    return rows
+
+
+def score_document(score: Score, result, report: dict, label: str) -> None:
     meta = suggest_report_metadata(result)
     for ok in (
         meta.source_lab == report["lab"],
@@ -168,22 +236,67 @@ def score_document(score: Score, data: bytes, mime: str, report: dict, label: st
     score.extra_rows += len(unmatched)
 
 
-def run() -> dict[str, Score]:
+def _measure(condition: Condition, score: Score, documents: list[ObservedDocument]) -> ConditionMeasurement:
+    repeat_pairs = [
+        pair
+        for document in documents
+        for pair in repeatability_pairs(document.runs, document.label)
+    ]
+    repeatability = combine_agreements(repeat_pairs)
+    by_report: dict[str, list[tuple[str, Mapping[str, RowSnapshot]]]] = defaultdict(list)
+    truth_by_report: dict[str, dict[str, RowSnapshot]] = {}
+    for document in documents:
+        by_report[document.report_file].append((document.label, document.runs[0]))
+        truth_by_report[document.report_file] = document.truth
+    perturb_pairs = [
+        pair
+        for report_file, variants in by_report.items()
+        for pair in perturbation_pairs(variants, tuple(truth_by_report[report_file]))
+    ]
+    perturbation = combine_agreements(perturb_pairs) if perturb_pairs else None
+    return ConditionMeasurement(
+        name=condition.name,
+        truth_rows=score.truth_rows,
+        row_exact=score.row_exact,
+        repeatability=repeatability,
+        perturbation=perturbation,
+        accuracy_failures=tuple(score.misses),
+    )
+
+
+def run() -> tuple[dict[str, Score], list[ConditionMeasurement]]:
     scores: dict[str, Score] = {}
+    measurements: list[ConditionMeasurement] = []
     for condition in CONDITIONS:
         score = scores[condition.name] = Score()
+        documents: list[ObservedDocument] = []
         for report in REPORTS:
             pdf = render_report(report, condition.layout)
+            truth = rows_from_truth(report)
             for seed in condition.seeds:
                 data, mime = condition.make(pdf, seed)
                 label = f"{condition.name}/{report['file'].split('_')[0]}" + (f"/seed{seed}" if seed else "")
-                score_document(score, data, mime, report, label)
-    return scores
+                runs = []
+                first = None
+                for run_index in range(1, REPEAT_RUNS + 1):
+                    print(f"extracting {label} run {run_index}/{REPEAT_RUNS}", file=sys.stderr)
+                    result = _extract(data, mime)
+                    if first is None:
+                        first = result
+                    runs.append(rows_from_result(result))
+                score_document(score, first, report, label)
+                documents.append(ObservedDocument(label, report["file"], runs, truth))
+        measurements.append(_measure(condition, score, documents))
+    return scores, measurements
 
 
 # ---------------------------------------------------------------- report
 
-def render(scores: dict[str, Score]) -> str:
+def render(
+    scores: dict[str, Score],
+    verdicts: list[ConditionVerdict],
+    measurements: list[ConditionMeasurement],
+) -> str:
     lines = [
         "# Extraction benchmark results",
         "",
@@ -194,10 +307,13 @@ def render(scores: dict[str, Score]) -> str:
         "text layer (plus OCR for text drawn as images); scans and photos are read with OCR. "
         "Every report is synthetic (3 fictional labs × 3 results). Degraded conditions are "
         f"rendered with seeds {', '.join(map(str, DEGRADED_SEEDS))}, so each covers 27 result rows; "
-        "native PDF conditions cover 9.",
+        "native PDF conditions cover 9. Each rendered file is extracted "
+        f"{REPEAT_RUNS} times for same-bytes repeatability. Seeds of one report are the "
+        "perturbed variants used for agreement.",
         "",
         "**Row exact** means value, unit, and reference range all match ground truth. "
-        "The design target (NFR-09) is ≥ 98% for machine PDFs and ≥ 90% for scans/photos.",
+        "The design target (NFR-09) is ≥ 98% for machine PDFs and ≥ 90% for scans and photos. "
+        "A condition under its target is a failure. This report does not call that condition a pass.",
         "",
         "| Condition | Description | Rows | Found | Value | Unit | Ref. range | Row exact | Extra rows | Metadata |",
         "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
@@ -210,15 +326,17 @@ def render(scores: dict[str, Score]) -> str:
             f"{s.pct(s.correct['reference_interval'])} | **{s.pct(s.row_exact)}** | {s.extra_rows} | "
             f"{s.pct(s.metadata_correct, s.metadata_checks)} |"
         )
-    lines += ["", "## Misses", ""]
-    misses = [m for c in CONDITIONS for m in scores[c.name].misses]
-    lines += [f"- {m}" for m in misses] or ["None."]
+    lines += ["", render_verdict_markdown(verdicts), "", render_case_failures(measurements)]
     lines += [
         "",
         "## Caveats",
         "",
         "- Nine distinct result rows and one font; real reports vary far more.",
         "- Scans and photos are simulated, not captured with real devices.",
+        "- Scores depend on the Tesseract build named above. Another build can move an image "
+        "condition across the 90% line.",
+        "- Perturbation agreement counts two identical misses as agreement. It is reported "
+        "next to accuracy and is not a second way to pass.",
         "- Every extracted row still requires patient review, so misses become review work, "
         "not silent errors.",
         "",
@@ -226,12 +344,24 @@ def render(scores: dict[str, Score]) -> str:
     return "\n".join(lines)
 
 
-def main() -> None:
-    markdown = render(run())
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    strict = "--strict" in args
+    unknown = [arg for arg in args if arg != "--strict"]
+    if unknown:
+        print(
+            "Usage: python3 scripts/benchmark_extraction.py [--strict]",
+            file=sys.stderr,
+        )
+        return 2
+    scores, measurements = run()
+    verdicts = [judge(measurement) for measurement in measurements]
+    markdown = render(scores, verdicts, measurements)
     RESULTS_PATH.parent.mkdir(exist_ok=True)
     RESULTS_PATH.write_text(markdown, encoding="utf-8")
     print(markdown)
+    return exit_status(verdicts, strict=strict)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

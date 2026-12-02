@@ -327,17 +327,26 @@ Status: **Built** works end to end in the demo; **Partial** works with the state
 Test files: `tests/test_labtrail_algorithms.py` (algorithms), `test_labtrail_workflow.py`
 (workflow), `test_labtrail_extraction.py` (extraction), `test_labtrail_redaction.py`
 (redaction), `test_labtrail_vault.py` (vault), `test_share_payload_schema.py` and
-`test_candidate_extraction_schema.py` (schema), `test_app_smoke.py` (smoke), `test_text_layer_and_metadata.py` (text layer). Extraction
-accuracy is measured separately in [benchmark_results.md](benchmark_results.md).
+`test_candidate_extraction_schema.py` (schema), `test_app_smoke.py` (smoke),
+`test_text_layer_and_metadata.py` (text layer), `test_labtrail_reliability.py`
+(repeatability and pass/fail verdict). Extraction accuracy, repeatability, and the
+pass/fail summary are measured by `scripts/benchmark_extraction.py` and recorded in
+[benchmark_results.md](benchmark_results.md).
 
 ## 7. Validation summary
 
-- **271 automated tests** run on every push (GitHub Actions), including a test that
+- **287 automated tests** (3 skipped) run on every push (GitHub Actions), including a test that
   drives the real app through upload, review, timeline, redacted share, and
-  encrypted save.
-- **Extraction accuracy** (row exact: value, unit, and range all correct): 100% on
-  native PDFs in both layouts, 96% on simulated scans, 74% on scans with a flag
-  column, 44% on simulated phone photos. Photos are below the design's 90% target.
+  encrypted save. The reliability verdict logic has its own tests and is not an
+  OCR job in CI.
+- **Extraction accuracy** (row exact: value, unit, and range all correct), measured
+  on Tesseract 5.3.4: 100% on native PDFs in both layouts, 89% (24/27) on simulated
+  scans, 81% (22/27) on scans with a flag column, 26% (7/27) on simulated phone
+  photos. The 90% image target is not met. An earlier Tesseract 5.5.4 run scored
+  scans at 96% and photos at 44%; photos missed the target there too.
+- **Repeatability:** a second extraction of each rendered file matched the first
+  (100% of extracted result rows). Perturbation agreement across scan seeds was
+  78% (21/27); flagged scans 70% (19/27); photos 7% (2/27). Agreement is not accuracy.
 - **Redaction** is verified by running OCR on the output image: the granted row
   is readable and no other row, name, or lab is.
 - **Encryption** is verified by tamper tests: a wrong passphrase, one flipped
@@ -350,8 +359,11 @@ accuracy is measured separately in [benchmark_results.md](benchmark_results.md).
 
 ## 8. Known limitations
 
-- OCR can misread a digit and still look plausible (3.1 read as 9.1). Mandatory
-  patient review is the safeguard, not the extractor.
+- OCR can misread a digit and still look plausible (3.1 read as 31 on the current
+  Tesseract 5.3.4 run, and as 9.1 on an earlier run). Mandatory patient review is
+  the safeguard, not the extractor. On Tesseract 5.3.4, simulated scans, flagged
+  scans, and phone photos are all under the 90% row-exact target. Same-file
+  repeatability was 100%.
 - A second OCR pass re-reads ink the whole-page pass skips on scans and photos
   (letterheads, side columns, rotated margin notes, low-contrast type) and adds
   those lines for review and masking. Native PDFs are still read from their text
@@ -367,3 +379,28 @@ accuracy is measured separately in [benchmark_results.md](benchmark_results.md).
 - On Streamlit Community Cloud, uploads, OCR, decryption, and the link's key half
   are processed on the host's servers (the design keeps them in the patient's
   browser). Without a configured database, sent shares are lost when the app restarts.
+
+## 9. Where the extractor is checked
+
+The extractor is the prototype's AI component. Two checks sit on its output, and a
+third runs again when a page is shared. None of them interprets a value.
+
+```mermaid
+flowchart TB
+    upload["Upload"] --> extract["Extractor<br/>PDF text layer or Tesseract OCR"]
+    extract --> review["Patient review<br/>source crop, method, and confidence<br/>accept, correct, or reject"]
+    review --> record["Accepted record"]
+    record --> share{"Share a source page?"}
+    share --> gate{"Region confidence at least 80%,<br/>page confirmed complete,<br/>OCR leak check passes?"}
+    gate -->|yes| masked["Masked page included"]
+    gate -->|no| withheld["Page withheld<br/>reason written to the activity log"]
+    extract -.-> harness["Reliability harness<br/>row exact, same-bytes repeatability,<br/>perturbation agreement, pass or fail"]
+    harness -.-> samples["Hand-labeled synthetic reports"]
+```
+
+**Figure 5. Checks on extraction.** The harness (`scripts/benchmark_extraction.py`,
+with the verdict rules in `labtrail_reliability.py`) measures the extractor offline
+and does not accept rows. Patient review is mandatory for every row, including a
+text-layer row at 99% confidence. The share gate uses the same 80% region-confidence
+floor the review screen names. A failed leak check withholds the page.
+
