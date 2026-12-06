@@ -181,7 +181,7 @@ are in **[docs/implementation.md](docs/implementation.md)**.
 
 
 
-https://github.com/user-attachments/assets/03dcf91d-cba6-4309-ae6f-d0ce6c6750d9
+https://github.com/user-attachments/assets/408dac7a-6e2c-416d-9733-fa6204cae848
 
 
 ### Prerequisites
