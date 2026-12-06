@@ -1,5 +1,7 @@
 # README additions — outline only
 
+> Finish list, with line numbers: [HOW_TO_FINISH.md](HOW_TO_FINISH.md) and [STUDENT_TODO.md](STUDENT_TODO.md). Do not paste this file into the README.
+
 Working notes for new or rewritten parts of `README.md`. Do not paste these bullets into the README. The grading rubric (Documentation Quality, 30) treats unedited GenAI prose as a miss. Tables of measured numbers are data and may be copied.
 
 Target file: `README.md` (do not edit it from this draft).

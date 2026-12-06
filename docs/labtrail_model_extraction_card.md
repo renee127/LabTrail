@@ -52,7 +52,7 @@ Extraction accuracy and repeatability are evaluated with `scripts/benchmark_extr
 
 Design targets (NFR-09) are ≥ 98% row exact for machine PDFs and ≥ 90% for scans and photos. A condition under its target is a **FAIL**. This card does not describe that condition as meeting the target.
 
-Measured with Tesseract OCR **5.3.4** on 2026-12-02 (the Ubuntu 24.04 package, which is also what CI installs). The harness calls the extraction agent, which is the upload path. The "before" column is the same command on this build before the agent. Native PDF rows did not change. An earlier run on Tesseract 5.5.4 (2026-11-13), before this agent, scored plain scans at 96% and phone photos at 44%. Image scores move with the OCR build.
+Measured with Tesseract OCR **5.3.4** on 2026-12-02 (the Ubuntu 24.04 package, which is also what CI installs). The harness calls the extraction agent, which is the upload path. The "before" column is the same command on this build before the agent. Native PDF rows did not change. `docs/benchmark_baseline.md` (2026-11-12, Tesseract 5.5.4) is an earlier run: flagged PDF row exact 11%, scan 74%, photo 0%, flagged scan 11%. Do not cite that file, or an intermediate 44% photo figure, as this table. Image scores move with the OCR build.
 
 | Evaluation Condition | Rows | Row exact before | Row exact with the agent | Repeatability | Verdict |
 | :--- | ---: | ---: | ---: | ---: | :--- |
@@ -68,7 +68,7 @@ Same-bytes repeatability was exact on every condition, including the photo condi
 
 ## 5. Safety Guardrails & Architectural Controls
 
-Because OCR can produce plausible-looking digit substitutions (for example, reading `3.1` as `9.1` or `104` as `1O4`), LabTrail enforces structural guardrails around every extraction and share step:
+Because OCR can produce plausible-looking digit substitutions (on the current run, scan LDL `3.1` read as `31`, and photo LDL `3.1` read as `3.4`; the older `3.1` read as `9.1` is only in `docs/benchmark_baseline.md`), LabTrail enforces structural guardrails around every extraction and share step:
 
 1. **Mandatory Quarantine & Human Review (`FR-08`, `FR-09`, `NFR-06`):**
    * Every extracted line enters with `lifecycle_status="CANDIDATE"` and `routing_status="MANDATORY_EXCEPTION_REVIEW"`.
@@ -115,6 +115,8 @@ CI runs this same command. The reliability verdict tests and the extraction-agen
 $ python3 -m pytest -q
 305 passed, 3 skipped in 52.29s
 ```
+
+That log is the PR #3 body (2026-12-02), not the current total. Later pull requests added tests. This card was not refreshed with a new pytest run. CI on `main` after PR #10 (Actions run 46) succeeded; the summary line was not copied here. Do not quote 305 as the current count. `docs/implementation.md` §7 records the same limit.
 
 ### 7.2 Extraction reliability harness (`python3 scripts/benchmark_extraction.py`)
 

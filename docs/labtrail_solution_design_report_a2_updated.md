@@ -1,3 +1,59 @@
+## How to finish this document
+
+Search `TODO-STUDENT`. Each hit is followed by a blockquote that starts **YOUR WORDS NEEDED**. Those sections are yours. The tables, lists, and short factual sentences around them were checked against the code and the result files on 2026-12-06 (see CL-42). Do not paste the drafts in `docs/drafts/` into the narrative. The brief is marked work in progress; confirm the deadline and the rubric before you submit.
+
+Only you can do these, even where a marker already points at them:
+
+- Stakeholder interview or discovery session (Problem Reality). Nothing in the repo is that evidence.
+- Demo video or live path. The README video was not played for this edit. If it is older than PRs #5–#9 it will not show bulk confirm, the Outbox, or the vault form.
+- Final presentation: problem, stakeholder value, implementation, architecture, AI assistance, validation, limitations, and next steps.
+- Confirm the course code, deadline, and rubric. This file’s course line is CEN 4010. The uploaded brief says the instruction can change until official release.
+- Export the PDF from this file. `docs/labtrail_solution_design_report_111326_updated.md` still says CEN 5035 and has no CL-41. The PDFs already in `docs/drafts/` were not rebuilt.
+- If a hosted Streamlit app is what you will demo, confirm it was redeployed after the December merges. That is not in git.
+- Your review notes: what you checked, what you rejected, and why RAG and fine-tuning stayed out. Git shows that you merged. It does not show that reasoning.
+
+Checklist with the same rows: [docs/drafts/STUDENT_TODO.md](drafts/STUDENT_TODO.md).
+
+| # | File | Section | Line | What you write |
+| ---: | :--- | :--- | ---: | :--- |
+| 1 | Design report | LabTrail | 70 | Confirm the course code, the deadline, and the rubric on the copy you will submit, and write one sentence on what this revision is. |
+| 2 | Design report | 1.1 The Business Problem | 82 | Why this problem matters, in your own words, including who has it and how you know. |
+| 3 | Design report | 1.2 Proposed Solution Direction | 94 | Revise the paragraph below. It still describes the hosted design as the product. Do not delete your wording until you have replaced it; the facts to correct are listed here. |
+| 4 | Design report | 1.3 Architectural Positioning & Capability Boundary | 106 | The originality argument: what kind of “agent” this is, what it is forbidden to do, and what you kept from the Document Intelligence pattern without its generative boxes. |
+| 5 | Design report | 2.1 Discovery Basis & Operating Context | 120 | Stakeholder story and interview findings. Only you can say who you spoke to, what they do today, and what you changed because of it. |
+| 6 | Design report | 2.2 Current Workflow Reference Model | 135 | Where the prototype picks up the workflow in Figure 1, and what is still true after a patient uses it. |
+| 7 | Design report | 2.3 Capability Boundary | 209 | What is inside the prototype, and what you are still refusing, in your own words. |
+| 8 | Design report | 2.4 Stakeholders & Authority Boundaries | 219 | Who can actually do something in the demo, and which rows are design roles rather than people you have worked with. |
+| 9 | Design report | 3.1 Functional Requirements (`FR-01` – `FR-24`) | 244 | For each Partial row, what a grader can see, and what is still only specified. Also the FR-22 tradeoff, in your own words: why sending the code with the link was acceptable, and what risk you accepted on purpose. |
+| 10 | Design report | 3.2 Non-Functional Requirements (`NFR-01` – `NFR-20`) | 309 | Which numbers were measured, and which are still targets. |
+| 11 | Design report | 3.3 Architectural Constraints (`C-01` – `C-08`) | 326 | Which constraints the demo keeps, and which it only illustrates. |
+| 12 | Design report | 3.4 Representative Scenarios (`SC-01` – `SC-05`) | 340 | Which scenario you will run in the demo, and with which file. |
+| 13 | Design report | 3.5 AI-Assisted Operating Context | 356 | If you want this stage table in your own wording, rewrite the actor column. Do not put a generative classify stage back unless you build one. |
+| 14 | Design report | 4. Domain Model & Core Entities | 370 | Which classes exist on screen, and which are only in the model. |
+| 15 | Design report | 5.0 Running prototype versus this design | 575 | Add your own column, or a paragraph, for why you accepted each gap. Which rows are a deliberate prototype cut, and which sentences in this report are now wrong. |
+| 16 | Design report | 5.1 Four-Zone Trust Architecture | 643 | Whether Figure 3 stays as the planned deployment, and what you want a grader to compare to the app. |
+| 17 | Design report | 6.3 Risk Register (`R-01` – `R-10`) | 714 | Which open questions are resolved in the design, and which are resolved in the demo. Compare the on-screen consent with Section 7.5.6 before you call them the same text. |
+| 18 | Design report | 7.1 Component Interactions & End-to-End Data Flows | 733 | One paragraph that is the path you can run, and one that is still the design. |
+| 19 | Design report | 7.2 Interface Contracts (`IF-01` – `IF-05`) | 749 | Which of IF-01–IF-05 are real function calls, and which are still a future HTTP API. |
+| 20 | Design report | 7.4.2 Comprehensive Exception Handling Matrix (35 Cases) | 973 | Which exception rows you implemented, and which are still the hosted design. |
+| 21 | Design report | 7.5.4 Trust Boundary & URI Fragment Qualifications | 1031 | What you implemented from §7.5, and what is still the paper protocol. The FR-22 tradeoff (one inbox holds both secrets) needs your own sentences. The convenience sentence that was already in this section is not a substitute for that. |
+| 22 | Design report | 7.6.1 Candidate & Report Review Queue State Machine | 1094 | How confirming many rows stays an explicit patient action. |
+| 23 | Design report | 7.7 Sequence Interaction Model | 1182 | What you will change on Figure 7 so it matches the link you copy during the demo. |
+| 24 | Design report | 7.8 Design Decision Records (`DR-01` – `DR-05`) | 1207 | Design-rationale reflections. What you decided when the paper said to use a model in Z4, and why sending the code with the link was acceptable. |
+| 25 | Design report | 8.1 Seven-Increment Implementation Plan (`Increments 0` – `6`) | 1231 | What slice you built, and which increment exit tests you did not run. |
+| 26 | Design report | 8.2 AI-Assisted Development Boundaries & Verification Gates | 1259 | How you used AI tools, what you personally checked, and what you rejected or narrowed. Lessons learned belong here, not in a generated restatement of the table. |
+| 27 | Design report | 8.3.4 Prototype modules (running code) | 1348 | How a reader gets from a requirement id to a file, if you want that sentence in your own words. The table is the fact list. |
+| 28 | Design report | Part E — Prototype facts (`CL-42`) | 1413 | The one sentence you want a grader to remember about sending the code with the link, in your own words. CL-41 already states the tradeoff. Rewrite it if that sentence is not yours. |
+| 29 | Design report | B.1 Record of AI Assistance | 1427 | Add rows only for help you can personally describe. The right-hand column has to be your verification. Do not paste a restatement of the pull request. |
+| 30 | Design report | B.2 Status, measured results, and open limits | 1531 | Conclusion, in your own words: what is done, what missed its number, what you will not build for this course, and what you learned. |
+| 31 | README.md | Demo path for graders | 384 | Which path you will show live, and what the grader should notice when something is wrong. Confirm the embedded video still matches this UI. |
+| 32 | README.md | Where to see the AI features | 652 | Why RAG and fine-tuning were left out, in your own words. The table only says they are not in the build. |
+| 33 | README.md | AI-assisted development record | 680 | How you used coding agents, what you checked before merging, and what you rejected or narrowed. |
+| 34 | README.md | Roadmap | 735 | What you would build next, and what must stay true if you add it. The list above is the unchecked roadmap plus one fax idea that is not in the code. |
+| 35 | README.md | Limitations | 788 | What a grader should not trust this prototype to do, in your own words, including any limit from your own trials that is not in these files. |
+
+---
+
 # LabTrail
 
 **A Patient-Controlled Longitudinal Lab Record**  
@@ -5,9 +61,17 @@
 
 **Author:** Renee Raven  
 **Email:** rraven2021@fau.edu  
-**Course:** CEN 5035 — Software Engineering  
+**Course:** CEN 4010 — Principles of Software Engineering  
 **Instructor:** Dr. Fernando Koch  
-**Date:** 11/13/26 *(Cryptographic & Security Revision)*
+**Date:** 11/13/26 *(Cryptographic & Security Revision)*; prototype facts checked 2026-12-06 *(CL-42)*
+
+The course line on this file was CEN 5035. The uploaded final-project brief is titled CEN 4010 and is marked work in progress. This file is the report to edit. `docs/labtrail_solution_design_report_111326_updated.md` still says CEN 5035 and has no CL-41.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Confirm the course code, the deadline, and the rubric on the copy you will submit, and write one sentence on what this revision is.
+> - Is the course line on your issued brief CEN 4010, and has the work-in-progress note been replaced?
+> - What date should a reader use for the prototype numbers, separate from the 11/13/26 cryptography revision?
+> - Evidence to cite: uploaded brief title “CEN 4010 - Principles of Software Engineering”; brief banner “WORK IN PROGRESS – FOR PREVIEW ONLY”; benchmark file date 2026-12-02 in `docs/benchmark_results.md`; CL-42.
 
 ---
 
@@ -15,11 +79,23 @@
 
 ### 1.1 The Business Problem
 
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Why this problem matters, in your own words, including who has it and how you know.
+> - Which sentence below is already yours and should stay?
+> - What did you leave out because you could not verify it?
+> - Evidence to cite: no interview notes are in the repo; the README About section describes the same split across labs, units, and portals.
+
 People managing chronic or multi-specialty health conditions rarely receive laboratory work from a single organization. Within a single year, one patient may have specimens drawn at an independent reference laboratory, a hospital inpatient or outpatient laboratory, and a specialist clinic. Each organization releases results through an isolated portal, using distinct document layouts, measurement units, analyte naming conventions, and reference intervals. Patients accumulate a fragmented folder of static documents rather than a longitudinal clinical record.
 
 Consequently, **a single analyte cannot be evaluated across time**. A biomarker trending steadily upward or downward across four draws at three laboratories appears as four disconnected numbers. Longitudinal trends and early clinical signals are easily missed by both patients and clinicians. Meanwhile, explanatory context—such as starting or adjusting a medication, changing diet, experiencing an acute illness, or altering physical activity—exists only in the patient's memory and is reconstructed imperfectly during brief appointments. Treating clinicians see only what resides in their local electronic health record (EHR) plus whatever loose documents the patient brings and recalls.
 
 ### 1.2 Proposed Solution Direction
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Revise the paragraph below. It still describes the hosted design as the product. Do not delete your wording until you have replaced it; the facts to correct are listed here.
+> - What is the one path you can demo on one machine, and what is still the larger design?
+> - What does “zero-knowledge” mean for this demo, given the Streamlit process holds the file, the OCR, and the link key?
+> - Evidence to cite: one local app (`app.py`, `streamlit run app.py`); no document classifier (`specimen_type` is always `None` in `labtrail_extraction.py`); encryption is `cryptography` in that process (`labtrail_sharing.send_share`), not Web Crypto on the device; README Limitations state a hosted deploy processes data on the host. The human-review sentence still matches FR-08, including bulk confirm via `accept_candidate`.
 
 **LabTrail** is a patient-controlled longitudinal laboratory record built as a zero-knowledge hosted service with a trusted client (`Z1`). Patients manually import their existing laboratory reports (PDFs or images). A controlled Document Intelligence pipeline classifies each document, extracts individual result rows as *candidates* alongside page coordinates, normalizes units against versioned conversion tables, and maps analytes to standard codes. Every candidate passes through an explicit **human-in-the-loop review queue**: only values explicitly accepted or corrected by the patient enter the longitudinal record.
 
@@ -27,13 +103,25 @@ Every accepted value remains permanently linked to its immutable source document
 
 ### 1.3 Architectural Positioning & Capability Boundary
 
-LabTrail follows the **Document Intelligence Agent Pipeline** pattern (`Classify -> Extract -> Normalize -> Assemble -> Verify`), enforcing a strict structural separation between non-deterministic AI extraction (`Z4`) and deterministic normalization, presentation, and access enforcement (`Z1`/`Z3`). Generative AI is restricted exclusively to document classification and candidate row extraction; it is prohibited from interpreting values, diagnosing conditions, scoring risk, or recommending clinical actions.
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** The originality argument: what kind of “agent” this is, what it is forbidden to do, and what you kept from the Document Intelligence pattern without its generative boxes.
+> - If there is no language model, what should a grader credit as the AI feature?
+> - Why is a vision-language model a poor fit for a number that must stay tied to a crop?
+> - Evidence to cite: `run_extraction_agent` (PR #3, https://github.com/renee127/LabTrail/pull/3) has no language model and no API key; tools are the PDF text layer, Tesseract, and a unit lexicon; DR-05 (no LLM unit conversion) matches the code; the canonical pattern’s GenAI extraction service and GenAI report service are not what this app runs. The first sentence below still says extraction is a separate `Z4` step. That worker is not in the prototype.
+
+LabTrail follows the **Document Intelligence Agent Pipeline** pattern (`Classify -> Extract -> Normalize -> Assemble -> Verify`), enforcing a strict structural separation between non-deterministic AI extraction (`Z4`) and deterministic normalization, presentation, and access enforcement (`Z1`/`Z3`). The running prototype does not call a language model. A page with at least 20 embedded characters is read from the PDF text layer (`pypdfium2`); otherwise Tesseract OCR (`--psm 6`) runs, then a second OCR pass on uncovered raster ink (confidence floor 70), then deterministic line parsing, then `run_extraction_agent` (check and retry inside 12 steps and 20 seconds; it never accepts a row). Interpretation, diagnosis, risk scoring, and treatment recommendations stay prohibited.
 
 ---
 
 ## 2. Problem Context, Stakeholders, and Capability Boundary
 
 ### 2.1 Discovery Basis & Operating Context
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Stakeholder story and interview findings. Only you can say who you spoke to, what they do today, and what you changed because of it.
+> - If you have not interviewed someone, what will you do before you claim a discovery session?
+> - Which sentence below is specific enough to show a workflow, and what must you remove if you cannot stand behind it?
+> - Evidence to cite: no interview notes, dates, or quotes are in the repo. Problem Reality on the grading sheet wants a real stakeholder and a discovery session. The two anecdotes below are the current text.
 
 The problem context derives from direct clinical nursing experience and personal family care advocacy across distributed outpatient and acute care settings:
 
@@ -43,6 +131,12 @@ The problem context derives from direct clinical nursing experience and personal
 The operating environment is distributed outpatient care where laboratory testing occurs across unaffiliated organizations over multi-year horizons.
 
 ### 2.2 Current Workflow Reference Model
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Where the prototype picks up the workflow in Figure 1, and what is still true after a patient uses it.
+> - Which marker (units, no timeline, all-or-nothing sharing) does the demo actually change?
+> - What in Figure 1 remains after a patient uses the prototype?
+> - Evidence to cite: Figure 1 “fax” is a channel labs use today. The repo has no fax sender. See the future-expansion note in the README.
 
 Figure 1 illustrates the current manual workflow, tracing information flow from result release to clinical decision-making and identifying where cost, delay, error, and privacy exposure enter.
 
@@ -83,9 +177,9 @@ flowchart LR
     subgraph INSIDE["INSIDE THE CAPABILITY (Software Enforced)"]
         direction TB
         I1["Manual import & registration of PDF/image reports"]
-        I2["Candidate extraction, analyte coding & unit normalization"]
+        I2["Candidate extraction (text layer or OCR), analyte coding, unit normalization"]
         I3["Duplicate detection & cross-lab comparability flagging"]
-        I4["Patient review queue: accept, correct, reject"]
+        I4["Patient review: accept, correct, reject, or confirm ready rows after an acknowledgement"]
         I5["One-action provenance link to source page & region"]
         I6["Dated patient context notes on analyte timelines"]
         I7["Deterministic single-analyte timeline & export"]
@@ -110,9 +204,23 @@ flowchart LR
     INSIDE --- OUTSIDE
 ```
 
-**Figure 2 — Capability Boundary.** LabTrail improves data availability, normalization, and provenance without shifting clinical judgment into software or weakening patient governance.
+**Figure 2 — Capability Boundary.** LabTrail improves data availability, normalization, and provenance without shifting clinical judgment into software or weakening patient governance. **Confirm all reports** and **Review all and confirm all labs** sit inside I4. Each needs a checkbox. Neither is an automatic accept.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** What is inside the prototype, and what you are still refusing, in your own words.
+> - Where does a bulk confirm sit on this figure without looking like an automatic accept?
+> - Which outside item are you most careful about in the demo?
+> - Evidence to cite: `find_interpretive_language`; `tests/test_labtrail_workflow.py`; `tests/test_app_smoke.py`; no portal scraping and no messaging in `app.py`.
 
 ### 2.4 Stakeholders & Authority Boundaries
+
+Screens in the prototype: SH-01 (Upload, Review, Timeline, Share, vault) and SH-02 (recipient view, no account, cannot edit). SH-03, SH-05, and SH-06 have no screen. SH-04 has no integration; uploaded bytes are stored for the session and inside the vault. The catalog file is `reference/lab_tests.csv` in git (191 rows), not a signed service.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Who can actually do something in the demo, and which rows are design roles rather than people you have worked with.
+> - Which stakeholders are real for you, and which are design roles?
+> - What authority does the patient keep that the extraction agent does not get?
+> - Evidence to cite: `page_recipient` in `app.py`; no delegation UI; no steward or privacy-reviewer account.
 
 | ID | Stakeholder | Role in System | Primary Goal | Authority Boundary |
 | :--- | :--- | :--- | :--- | :--- |
@@ -130,6 +238,14 @@ flowchart LR
 ### 3.1 Functional Requirements (`FR-01` – `FR-24`)
 
 This baseline carries forward `FR-01` through `FR-22` from Assignment 1 (incorporating the reusable grant credential refinement in `FR-22` and the same-channel delivery revision in `CL-41`) and adds `FR-23` (opt-in patient key recovery, resolving `OQ-08`) and `FR-24` (post-share patient retraction governance, resolving `OQ-03`).
+
+Prototype status is in `docs/implementation.md` §6 (checked 2026-12-06): **14 Built, 10 Partial, none marked Not built.** Built: FR-01, FR-05, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-14, FR-15, FR-16, FR-19, FR-20, FR-22. Partial: FR-02, FR-03, FR-04, FR-06, FR-11, FR-17, FR-18, FR-21, FR-23, FR-24. FR-22 as written matches `open_share` and `deliver` (link, email, 6-digit code not in the URL, together by email or SMS, reusable until lock, expiry, or revoke). The requirement text does not mention the Outbox or the query parameter. Those are prototype facts (§5.0).
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** For each Partial row, what a grader can see, and what is still only specified. Also the FR-22 tradeoff, in your own words: why sending the code with the link was acceptable, and what risk you accepted on purpose.
+> - Will you add a status column here, or point readers at `docs/implementation.md` §6?
+> - Which partial gap are you willing to demo on purpose (qualitative results, the photo miss, no recovery phrase)?
+> - Evidence to cite: implementation.md §6; CL-41; `labtrail_delivery.py` (`DELIVERY_NOTICE`); five-failure lock in `tests/test_labtrail_sharing.py`.
 
 | ID | Priority | Functional Requirement | Validation Criterion / Expected Evidence |
 | :--- | :--- | :--- | :--- |
@@ -165,11 +281,11 @@ This baseline carries forward `FR-01` through `FR-22` from Assignment 1 (incorpo
 | **NFR-01** | Privacy | Zero disclosure of record data except via active patient-authorized grants; zero secondary use (no advertising, sale, or model training). Verified by release disclosure inventory. |
 | **NFR-02** | Privacy | Default-deny access control; grants restrict access strictly to selected analytes and date range with mandatory expiration $\le 5\text{ years}$ (60 months). |
 | **NFR-03** | Security | Client-side encryption of records, source files, and share bundles using **AES-256-GCM** prior to upload; all network transport over **TLS 1.3** (minimum TLS 1.2). |
-| **NFR-04** | Security | Patient accounts require MFA (WebAuthn/TOTP); idle patient sessions lock after 15 minutes; recipient links bind to named recipients with per-session second-factor verification. |
+| **NFR-04** | Security | Patient accounts require MFA (WebAuthn/TOTP); idle patient sessions lock after 15 minutes; recipient links bind to the named email and require the access code on every open (`FR-22`, `CL-41`). The code may travel with the link. It is not required to travel on a separate channel. |
 | **NFR-05** | Source Traceability | 100% of displayed values in any view, export, or print summary resolve to an immutable stored source artifact and page number (plus bounding box where captured). |
 | **NFR-06** | Review Status | Every value carries exactly one lifecycle state (`CANDIDATE`, `ACCEPTED`, `REJECTED`, `RETRACTED_BY_PATIENT`) and accepted values carry `AS_EXTRACTED` or `CORRECTED_BY_PATIENT` provenance. |
 | **NFR-07** | Human Authority | Clinical interpretation and access granting/widening are structurally impossible in software; verified by static code review of grant write paths and `FR-13` output checks. |
-| **NFR-08** | AI Operating Conditions | Generative models execute only in `Classify` and `Extract` stages; model ID, version, and prompt hash are logged on every candidate; zero auto-acceptance. |
+| **NFR-08** | AI Operating Conditions | No language model runs in the prototype. Each candidate logs an engine id and version (`pdf-text-layer`, `tesseract-ocr-line`, `tesseract-ocr-second-pass`, or `tesseract-ocr-agent-retry`) and `prompt_hash` (SHA-256 of empty bytes). Zero auto-acceptance. |
 | **NFR-09** | AI Quality Control | On the labeled synthetic benchmark set, field extraction accuracy achieves $\ge 98\%$ on machine-generated PDFs and $\ge 90\%$ on scanned/photographed reports before release. |
 | **NFR-10** | Readability | Every displayed value presents units, reference interval, and source laboratory; zero reliance on color alone; WCAG 2.1 AA contrast compliance across all views. |
 | **NFR-11** | Response Time | Extraction of a $\le 6$-page report completes in $\le 60\text{ s}$ ($p_{95}$); single-analyte timeline at 500 accepted values renders in $\le 2.0\text{ s}$ ($p_{95}$). |
@@ -183,6 +299,19 @@ This baseline carries forward `FR-01` through `FR-22` from Assignment 1 (incorpo
 | **NFR-19** | Redaction Integrity | Recipient-served source pages are flattened PNG rasters with zero embedded text layer; OCR/text extraction over served images yields zero ungranted tokens. |
 | **NFR-20** | Cryptographic & Client Integrity | Every encryption operation generates a fresh 256-bit key and 96-bit nonce; AES-GCM AAD binds canonical public metadata (`grant_id`, `schema_version`) verified before releasing plaintext; volatile key buffers are zeroized after use; client bundles use reproducible signed builds with Subresource Integrity (SRI). |
 
+Prototype notes on this table, checked against the code on 2026-12-06:
+
+* **NFR-08.** The candidate fields exist. They are engine names, not a generative-model log: `pdf-text-layer`, `tesseract-ocr-line`, `tesseract-ocr-second-pass`, `tesseract-ocr-agent-retry`. `prompt_hash` is SHA-256 of empty bytes (`sha256(b"").hexdigest()` in `labtrail_extraction.py`). Text-layer `model_version` is `pdfium-{build}`. OCR `model_version` is `pytesseract.get_tesseract_version()`.
+* **NFR-09.** Current run (2026-12-02, Tesseract 5.3.4): native PDFs and both scan conditions pass; phone photos are 78% (21/27) and **FAIL**. The harness is not a CI job (`.github/workflows/tests.yml`). The target was not lowered. Tables are in Appendix B.2.
+* **NFR-03, NFR-04, NFR-11, NFR-12.** AES-256-GCM runs in the Streamlit process. There is no TLS terminator and no upload to a blind store. Recipient email and access code exist. Patient accounts, WebAuthn, and a 15-minute lock do not. No latency table and no distributed revocation measurement are in `docs/`. Local revoke destroys `Server_Share` in process.
+* **NFR-01 and NFR-18** match the prototype rules (no secondary use, no model training, synthetic data only).
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Which numbers were measured, and which are still targets.
+> - How will you show the photo FAIL without calling the whole of NFR-09 a failure of the project?
+> - What does “model id” mean when the engine is Tesseract?
+> - Evidence to cite: Appendix B.2; `docs/benchmark_results.md`; `REGION_CONFIDENCE_FLOOR = 0.8` in `labtrail_reliability.py`; empty `prompt_hash` in `labtrail_extraction.py`.
+
 ### 3.3 Architectural Constraints (`C-01` – `C-08`)
 
 * **C-01 (Identifiable Health Information):** Privacy and default-deny access govern all architectural trade-offs.
@@ -192,31 +321,57 @@ This baseline carries forward `FR-01` through `FR-22` from Assignment 1 (incorpo
 * **C-05 (Manual Import Only in v1):** Zero runtime dependencies on external EHR or laboratory portal APIs.
 * **C-06 (Deterministic Presentation):** All displayed summary calculations are reproducible deterministic functions over accepted values.
 * **C-07 (Academic Deliverable Scope):** Architecture and prototypes must be concrete, testable, and verifiable without production clinical deployment.
-* **C-08 (Zero-Knowledge Custody & Split-Key Sharing):** The hosted backend (`Z3`) cannot read stored patient records or share bundles. Patient records and source files are encrypted on the patient's device (`Z1`) under keys derived from the Patient Master Key (`PMK`). Share bundles (including `FR-19` flattened redacted rasters) are built on `Z1`, encrypted under a fresh per-grant key $\text{Grant\_Key}$ using **AES-256-GCM**, and protected via a **2-of-2 XOR key split** ($\text{Recipient\_Share} = \text{Grant\_Key} \oplus \text{Server\_Share}$). `Z3` stores `Server_Share` and ciphertext; `Recipient_Share` travels in the URL fragment (`#...`). Revocation destroys `Server_Share` on `Z3`, rendering stored ciphertext undecryptable without requiring recipients to install software or create accounts.
+* **C-08 (Zero-Knowledge Custody & Split-Key Sharing):** The hosted backend (`Z3`) cannot read stored patient records or share bundles. Patient records and source files are encrypted on the patient's device (`Z1`) under keys derived from the Patient Master Key (`PMK`). Share bundles (including `FR-19` flattened redacted rasters) are built on `Z1`, encrypted under a fresh per-grant key $\text{Grant\_Key}$ using **AES-256-GCM**, and protected via a **2-of-2 XOR key split** ($\text{Recipient\_Share} = \text{Grant\_Key} \oplus \text{Server\_Share}$). `Z3` stores `Server_Share` and ciphertext; `Recipient_Share` travels in the URL fragment (`#...`). Revocation destroys `Server_Share` on `Z3`, rendering stored ciphertext undecryptable without requiring recipients to install software or create accounts. Prototype deviations are in `labtrail_sharing.py` (query parameter `k`, grant service inside the app, Python does not reliably zero key material) and in §5.0.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Which constraints the demo keeps, and which it only illustrates.
+> - What can the process that stores the ciphertext also see, in this demo?
+> - Why did you still split the key if the grant service is inside the same app?
+> - Evidence to cite: `labtrail_sharing.py` lines 20–22; C-02, C-03, C-05, and C-06 are still what the tests enforce.
 
 ### 3.4 Representative Scenarios (`SC-01` – `SC-05`)
 
-* **SC-01 (Normal Import & Acceptance):** Patient uploads a metabolic panel PDF $\rightarrow$ `Z4` classifies and extracts candidate rows with bounding boxes $\rightarrow$ deterministic engine maps codes and normalizes units $\rightarrow$ patient reviews and accepts $\rightarrow$ values render chronologically on timelines with one-click source page provenance (`FR-01`–`FR-05`, `FR-09`–`FR-12`).
+* **SC-01 (Normal Import & Acceptance):** Patient uploads a metabolic panel PDF $\rightarrow$ the in-process extractor reads the PDF text layer or Tesseract (no separate classifier) and returns candidate rows with bounding boxes $\rightarrow$ deterministic engine maps codes and normalizes units $\rightarrow$ patient reviews and accepts $\rightarrow$ values render chronologically on timelines with one-click source page provenance (`FR-01`–`FR-05`, `FR-09`–`FR-12`). Demo files: `samples/harbor_reference_2026-02-10.pdf`, `samples/st_brigid_hospital_2026-05-18.pdf`, `samples/coastal_specialty_2026-09-03.pdf` (patient name Jordan Sample).
 * **SC-02 (Cross-Lab Unit Conversion, Comparability Flag & Correction):** Second lab reports same analyte in alternate units with a different reference interval, plus one OCR digit error and one unconvertible unit $\rightarrow$ conversion engine converts supported unit and flags comparability discontinuity (`FR-07`); OCR error routes to review (`FR-08`) where patient corrects it (`FR-09`); unconvertible analyte lists separately below the chart (`FR-05`, `FR-12`).
 * **SC-03 (Dated Context Notes):** Patient logs medication start and dietary change between two lab draws (`FR-11`) $\rightarrow$ notes render on associated timelines at their exact dates without causal claims (`FR-12`, `FR-13`).
-* **SC-04 (Scoped Sharing, Redacted Viewing & 5-Second Revocation):** Patient grants specialist access to 2 analytes over 18 months (`FR-14`) $\rightarrow$ `Z1` renders flattened redacted source PNGs (`FR-19`, `NFR-19`), encrypts bundle under AES-256-GCM, uploads `bundle_ciphertext` + `Server_Share` (`IF-04a`), and delivers URL `#<Recipient_Share>` and the access code together by email or SMS (`FR-22`) $\rightarrow$ clinician views read-only timeline and redacted pages (`FR-17`) $\rightarrow$ patient revokes grant early (`FR-15`) $\rightarrow$ `Z3` destroys `Server_Share` and denies access within $\le 5.0\text{ s}$ (`NFR-12`).
-* **SC-05 (Unrecognized Patient Identity Rendering):** Report arrives with middle initial and maiden name variant $\rightarrow$ `FR-21` holds report in review until patient confirms the rendering once; future reports from that lab auto-match; misuploaded family member report is rejected.
+* **SC-04 (Scoped Sharing, Redacted Viewing & 5-Second Revocation):** Patient grants specialist access to 2 analytes over 18 months (`FR-14`) $\rightarrow$ the app renders flattened redacted source PNGs (`FR-19`, `NFR-19`), encrypts the bundle under AES-256-GCM, and delivers `?share=<grant_id>&k=<Recipient_Share>` and the access code together by email or SMS (`FR-22`, `CL-41`). With no provider configured the message stays in the on-screen Outbox and is not sent. $\rightarrow$ clinician views a read-only timeline and redacted pages (`FR-17`) $\rightarrow$ patient revokes (`FR-15`) $\rightarrow$ the in-process grant service destroys `Server_Share`. The $\le 5.0\text{ s}$ distributed deny (`NFR-12`) is the design target. The demo revoke is local and immediate. No distributed timing is recorded.
+* **SC-05 (Unrecognized Patient Identity Rendering):** Report arrives with middle initial and maiden name variant $\rightarrow$ `FR-21` holds report in review until patient confirms the rendering once; future reports from that lab auto-match; misuploaded family member report is rejected. Prototype: identity is confirmed once per lab and printed name. `ConfirmedIdentity` is not stored as its own record. **Confirm all labs belong to me** does not ask for each printed name (`docs/implementation.md` FR-21).
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Which scenario you will run in the demo, and with which file.
+> - Will you show the native PDF path and the scan miss (`3.1` read as `31`) as two different stories?
+> - What will the grader see for SC-04 if SMTP is not configured?
+> - Evidence to cite: three sample PDFs under `samples/`; St. Brigid glucose 6.3 mmol/L; Coastal Hemoglobin A1c 44 mmol/mol; Outbox warning in `labtrail_delivery.py`; `docs/benchmark_results.md` miss `scan/st/seed3`.
 
 ### 3.5 AI-Assisted Operating Context
 
 | Pipeline Stage | Approved AI Capability | Prohibited Behavior | Architectural Control |
 | :--- | :--- | :--- | :--- |
-| **1. Classify** | Classify uploaded document as a laboratory report and detect layout/type. | Judging clinical urgency, importance, or relevance. | Low confidence or non-lab classification routes to patient override (`FR-02`). |
-| **2. Extract** | Extract candidate analyte, value, unit, reference interval, specimen, flag, and bounding box. | Inferring missing values, interpolating illegible digits, or altering numbers. | Confidence threshold gating (`NFR-09`); missing fields reported explicitly as `NULL` gaps (`FR-03`, `FR-08`). |
+| **1. Classify** | Not run. The uploader accepts `pdf`, `png`, `jpg`, and `jpeg` only. There is no `NON_LAB_DOCUMENT` classifier. `specimen_type` is always `None`. | Judging clinical urgency, importance, or relevance. | Unsupported types fail at the uploader or at parse. |
+| **2. Extract** | PDF text layer, or Tesseract plus a second OCR pass, then `_parse_result_line`, then `run_extraction_agent`. The agent may revise a unit spelling or re-read a row that failed a check. It does not replace a value that already parses. | Inferring missing digits or inventing a number. A parsed wrong digit is kept (scan LDL `3.1` read as `31`). | Every candidate stays `CANDIDATE` / `MANDATORY_EXCEPTION_REVIEW`. |
 | **3. Normalize** | Propose candidate analyte code mapping for novel strings. | Performing unit conversions or comparability judgments via LLM/ML. | Unit conversions and comparability flags execute strictly via deterministic versioned tables (`FR-05`, `FR-07`, `NFR-17`). |
 | **4. Assemble** | Group candidates, flag duplicates (`FR-06`), and highlight missing fields for review. | Generating narrative summaries, trends commentary, or clinical explanations. | Automated prohibited-token filter (`FR-13`); structural separation of `Z4` from presentation (`NFR-07`). |
-| **5. Verify** | **None.** Verification is exclusively human (`SH-01` / `SH-03`). | Any automated promotion from `CANDIDATE` to `ACCEPTED`. | Database/client state invariant requiring signed patient acceptance event (`FR-09`, `NFR-08`). |
+| **5. Verify** | **None.** Verification is exclusively human (`SH-01`). **Confirm all reports** and **Review all and confirm all labs** are patient actions after a checkbox. The agent sets `never_auto_accept`. The benchmark harness is not a stage that accepts rows. | Any automated promotion from `CANDIDATE` to `ACCEPTED`. | `accept_candidate` records the patient event (`FR-09`, `NFR-08`). |
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** If you want this stage table in your own wording, rewrite the actor column. Do not put a generative classify stage back unless you build one.
+> - What is the agent allowed to change (a unit spelling, a re-read), and what must it leave for you?
+> - Where does the reliability harness sit, since it does not accept rows?
+> - Evidence to cite: `suggest_analyte_code` keeps scores `>= 0.88` and rejects a margin under `0.03` (`labtrail_workflow.py`); `tests/test_labtrail_agent.py`.
 
 ---
 
 ## 4. Domain Model & Core Entities
 
 Figure 4 presents the domain model governing encrypted patient records, candidate extraction provenance, versioned normalization rules, and split-key share grants.
+
+`model_identifier`, `model_version`, and `prompt_hash` on each candidate are filled as in §3.2 (engine name, Tesseract or PDFium version, SHA-256 of empty bytes). They are not a prompt log. `models.py` also defines `PatientAccount`, `ConfirmedIdentity`, `SourceReport`, `GrantRecord`, and `AuditEvent`. Those classes are tested. The demo does not use accounts or a server audit chain. The access log that runs is `ShareServer.events` / `verify_event_chain` in `labtrail_sharing.py`, hash-chained per grant and shown to the patient. Running objects are drawn in `docs/implementation.md` Figure 2.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Which classes exist on screen, and which are only in the model.
+> - Will you mark the unused classes on Figure 4, or point at `docs/implementation.md` Figure 2?
+> - What does the access log in the demo actually record?
+> - Evidence to cite: `ShareServer.events`; `docs/implementation.md` Figure 2.
 
 ```mermaid
 classDiagram
@@ -392,12 +547,43 @@ classDiagram
 
 ## 5. Architectural Overview & Trust Zones
 
+### 5.0 Running prototype versus this design
+
+Figure 3 is the planned four-zone deployment. The prototype is one local Streamlit process. Source for the status column is `docs/implementation.md` §5 and §6 unless a pull request is named.
+
+| Topic | This report (planned) | Built | Evidence |
+| :--- | :--- | :--- | :--- |
+| Where it runs | Four zones, browser client, hosted Z3, ephemeral Z4 | One local Streamlit app | `app.py`. `streamlit run app.py`. implementation.md Figure 1 |
+| Extraction | Generative model in Z4 classifies and extracts | PDF text layer (`pypdfium2`) or Tesseract, then `_parse_result_line`, then the agent. No language model | `labtrail_extraction.py`, `labtrail_agent.py` |
+| Second OCR pass | Not in CMP-12–CMP-14 | Raster only. Model id `tesseract-ocr-second-pass`. Floor 70 | PR #1. `_recover_uncovered_lines` |
+| Extraction agent | Not named | Plan, check, retry. 12 steps, 20 s. Never accepts a row | PR #3. `run_extraction_agent` |
+| Benchmark harness | NFR-09 written as a release gate; §8.3.2 said a CI gate | Local script. Not a CI job. Photo FAIL is kept | `scripts/benchmark_extraction.py`. `.github/workflows/tests.yml` |
+| Page coverage | Extractor declares the page complete | Patient confirms after every line is decided | `confirm_page_coverage` |
+| Region confidence | Exception row 14: under 0.85 | Floor 0.80. A low-confidence box can still be shown. The share withholds the page | `REGION_CONFIDENCE_FLOOR = 0.8` |
+| Review | Figure 5: one accept or reject per candidate | Same, plus **Review all and confirm all labs** after a checkbox | PR #5. `accept_candidate` |
+| Report confirm | Figure 5 identity hold, then pending review | Per report, or **Confirm all reports** after a checkbox. Does not accept rows | PR #7 |
+| Share key | URL fragment `#` | Query `?share=` and `k=` | `app.py` link builder. `labtrail_sharing.py` lines 20–22 |
+| Recipient check | Email and 6-digit code; may travel together (CL-41) | Same check. Outbox if no provider. The mailto fallback is not sent by LabTrail | PR #8. `labtrail_delivery.py` |
+| Revocation | Distributed lease, ≤ 5.0 s, fail closed 503 | In-process destroy of `Server_Share`. Refresh loses access | `ShareServer.revoke` |
+| Record key | PMK, login wrap, 24-word recovery | Passphrase file, Argon2id + AES-256-GCM. Minimum 10 characters. No recovery phrase | `labtrail_vault.py` |
+| Delivery | Not a component | SMTP, Resend, SendGrid, Twilio, or demo Outbox | `labtrail_delivery.py` |
+| Codes | LOINC-aligned | 191-row CSV, internal codes, patient-added names | `reference/lab_tests.csv` |
+| Printable summary | FR-17 | Not built | implementation.md FR-17 |
+| Sent share after retraction | FR-24 regenerates the bundle | Timeline and new shares drop the value. The sent share stays until revoke | implementation.md FR-24 |
+| Accounts, MFA, caregiver, steward | SH-03, NFR-04, CMP-07 | Not built | implementation.md Figure 1 |
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Add your own column, or a paragraph, for why you accepted each gap. Which rows are a deliberate prototype cut, and which sentences in this report are now wrong.
+> - Where should a reader see this table before they read Figure 3 as the demo?
+> - Which cut was yours (local app, no language model, passphrase file)?
+> - Evidence to cite: the table above; `docs/implementation.md` §5 and §6; PRs #1, #3, #5, #7, and #8.
+
 ### 5.1 Four-Zone Trust Architecture
 
 To satisfy both zero-knowledge storage (`C-08`) and automated Document Intelligence extraction (`FR-03`) without exposing persistent patient records to the hosting operator, the architecture partitions responsibilities across **four isolated trust zones**:
 
 * **Zone 1 (`Z1`) — Trusted Patient & Recipient Client (Browser / WebAssembly):** Holds the Patient Master Key (`PMK`), executes client-side PDF/image rasterization and `FR-19` black-box redaction, runs deterministic normalization and timeline rendering, performs **AES-256-GCM** encryption/decryption and **2-of-2 XOR key splitting**, and enforces `FR-13` presentation rules. For recipients (`Z1-R`), executes in-browser key reconstruction (`Server_Share` $\oplus$ `Recipient_Share`), canonical AAD verification, and read-only rendering.
-* **Zone 2 (`Z2`) — Edge Gateway & Session Boundary:** Terminates TLS 1.3, enforces MFA (`NFR-04`), validates recipient second factors (`FR-22`) with brute-force rate limiting, strips any accidental query parameters, and routes authenticated requests to `Z3` or ephemeral `Z4` workers.
+* **Zone 2 (`Z2`) — Edge Gateway & Session Boundary:** Terminates TLS 1.3, enforces MFA (`NFR-04`), checks the recipient email and access code (`FR-22`, `CL-41`; the code is not required to travel on a separate channel) with brute-force rate limiting, strips any accidental query parameters, and routes authenticated requests to `Z3` or ephemeral `Z4` workers. The prototype does not strip `k`. That query parameter is the recipient key half on purpose (§5.0).
 * **Zone 3 (`Z3`) — Blind Core Storage & Authoritative Grant Enforcement Service:** Stores encrypted patient vaults (`Blob` + encrypted metadata), append-only hash-chained audit logs (`NFR-13`), versioned reference tables (`NFR-17`), `GrantRecord` entries containing `server_share` and a reference to `bundle_ciphertext` stored in Z3. `Z3` has **zero cryptographic capability** to decrypt patient records or share bundles, and acts as the authoritative enforcement point for `NFR-12` 5-second revocation.
 * **Zone 4 (`Z4`) — Ephemeral Zero-Retention Extraction Pipeline:** Receives a transient, session-scoped decryption capability solely during active report upload (`IF-02`), executes Document Intelligence classification and candidate row extraction (`CMP-12`, `CMP-13`), returns structured `CandidateExtractionResult` JSON (`IF-03`) to `Z1` for client-side encryption, and immediately purges volatile memory and scratch storage upon completion (`NFR-01`, `NFR-08`).
 
@@ -413,7 +599,7 @@ flowchart TB
 
     subgraph Z2["ZONE 2: EDGE GATEWAY & AUTH BOUNDARY"]
         CMP06["CMP-06: API Gateway & TLS 1.3 Terminator<br/>(Rate Limiting, CSP/SRI Headers, Routing)"]
-        CMP07["CMP-07: Identity & Second-Factor Verifier<br/>(Patient MFA, Grant Credential + 2FA Check)"]
+        CMP07["CMP-07: Identity verifier<br/>(Patient MFA is planned; the prototype checks email and the access code)"]
     end
 
     subgraph Z3["ZONE 3: BLIND CORE & GRANT ENFORCEMENT SERVICE"]
@@ -425,7 +611,7 @@ flowchart TB
 
     subgraph Z4["ZONE 4: EPHEMERAL EXTRACTION PIPELINE (Zero Retention)"]
         CMP12["CMP-12: Document Classifier & Layout Parser<br/>(PDF/Image Preprocessor, Page Raster & BBox)"]
-        CMP13["CMP-13: Candidate Row Extractor (VLM/OCR)<br/>(Structured Candidate JSON, Confidence Gating)"]
+        CMP13["CMP-13: Candidate Row Extractor (text layer or Tesseract)<br/>(Structured Candidate JSON, Confidence Gating)"]
         CMP14["CMP-14: Prohibited-Intent & Schema Validator<br/>(JSON Schema Gate, Confidence Threshold Filter)"]
     end
 
@@ -437,12 +623,28 @@ flowchart TB
     CMP03 <-->|"Reference Tables (NFR-17)"| CMP11
     CMP01 -->|"Encrypted Records & Blobs"| CMP08
     CMP02 -->|"IF-04a: Register Grant + Server_Share + Ciphertext"| CMP09
-    CMP05 -->|"IF-05: Auth + 2FA -> Server_Share + Ciphertext"| CMP09
+    CMP05 -->|"IF-05: Email and access code -> Server_Share + Ciphertext"| CMP09
     CMP09 --> CMP10
     CMP08 --> CMP10
 ```
 
-**Figure 3 — System Architecture and Trust Zones (`Z1`–`Z4`).** Plaintext PHI exists only inside the patient's browser (`Z1`), transiently inside ephemeral zero-retention extraction workers (`Z4`) during active upload, and inside the authenticated recipient's browser (`Z1-R`) after successful split-key decryption.
+**Figure 3 — Planned system architecture and trust zones (`Z1`–`Z4`).** This drawing is the hosted design. The prototype does not start a Z4 worker and does not use a vision-language model. Extraction, review, sharing, and the Outbox run in the Streamlit process (Figure 3a).
+
+```mermaid
+flowchart TB
+    U["Upload in the Streamlit process"] --> E["PDF text layer or Tesseract<br/>second OCR pass<br/>deterministic line parser"]
+    E --> A["run_extraction_agent<br/>check and retry<br/>never accepts a row"]
+    A --> R["Patient review<br/>Confirm all reports<br/>Review all and confirm all labs<br/>each after an acknowledgement"]
+    R --> S["Share link with query parameters share and k<br/>email or SMS, or on-screen Outbox"]
+```
+
+**Figure 3a — Prototype path (in process).** No separate extraction worker. The benchmark harness (`scripts/benchmark_extraction.py`) calls the same agent and is not on this click path.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Whether Figure 3 stays as the planned deployment, and what you want a grader to compare to the app.
+> - Will you keep Figure 3 and point at Figure 3a, or replace Figure 3?
+> - Where do the agent, the harness, and the Outbox sit relative to CMP-13 and CMP-05?
+> - Evidence to cite: `docs/implementation.md` Figure 1; §5.0; PR #3 and PR #8.
 
 ### 5.2 Component Specification Table (`CMP-01` – `CMP-14`)
 
@@ -454,7 +656,7 @@ flowchart TB
 | **CMP-04** | Patient Review Queue & Timeline UI | `Z1` | Presents candidate rows alongside source page crops, captures patient accept/correct/reject decisions (`FR-08`, `FR-09`), manages identity confirmation (`FR-21`), renders timelines (`FR-12`), and handles exports (`FR-18`). | `FR-08`–`FR-13`, `FR-18`, `FR-21`, `FR-24` |
 | **CMP-05** | Recipient Read-Only Viewer | `Z1-R` | Reads `#<Recipient_Share>` from URI fragment, clears URL hash, combines `Server_Share` $\oplus$ `Recipient_Share`, verifies canonical AAD, decrypts `bundle_ciphertext`, and renders read-only/print view. | `FR-17`, `FR-19`, `FR-20`, `NFR-10`, `NFR-20` |
 | **CMP-06** | API Gateway & TLS Terminator | `Z2` | Enforces TLS 1.3, injects strict CSP and SRI headers, throttles requests, and isolates unauthenticated traffic from core services. | `NFR-03`, `NFR-20` |
-| **CMP-07** | Identity & Second-Factor Verifier | `Z2` | Enforces patient MFA (`NFR-04`), idle session timeout (15 min), and recipient `grant_id` + second-factor verification (`FR-22`) with 5-attempt lockout. | `FR-22`, `NFR-02`, `NFR-04` |
+| **CMP-07** | Identity & Second-Factor Verifier | `Z2` | Enforces patient MFA (`NFR-04`), idle session timeout (15 min), and recipient `grant_id` plus email and access code (`FR-22`, `CL-41`) with 5-attempt lockout. The code is not required to travel out of band. Patient MFA is not in the prototype. | `FR-22`, `NFR-02`, `NFR-04` |
 | **CMP-08** | Encrypted Record & Artifact Store | `Z3` | Persists immutable encrypted source files (`C-04`) and encrypted patient record objects without access to decryption keys (`C-08`). | `FR-01`, `NFR-01`, `NFR-03`, `C-04`, `C-08` |
 | **CMP-09** | Authoritative Grant & Lease Engine | `Z3` | Stores `GrantRecord` metadata and `Server_Share`, enforces $\le 5$-year expiry (`NFR-02`), executes authoritative reads / bounded revocable leases ($\le 5.0\text{ s}$), destroys `Server_Share` on revocation (`FR-15`), and fails closed (`NFR-15`). | `FR-14`, `FR-15`, `NFR-02`, `NFR-12`, `NFR-15` |
 | **CMP-10** | Hash-Chained Audit Log Service | `Z3` | Appends tamper-evident, hash-chained audit envelopes for all review, grant, revocation, retraction, and access events; preserves client-encrypted review details as opaque ciphertext, stores no plaintext clinical values or grant scope, and blocks all `UPDATE`/`DELETE` operations. | `FR-09`, `FR-16`, `FR-24`, `NFR-13` |
@@ -462,6 +664,16 @@ flowchart TB
 | **CMP-12** | Document Classifier & Layout Parser | `Z4` | Validates uploaded file format, classifies lab report type, extracts page dimensions, and generates coordinate grids for bounding-box anchoring. | `FR-01`, `FR-02`, `FR-03`, `NFR-08` |
 | **CMP-13** | Candidate Row Extractor | `Z4` | Extracts candidate result rows, asserted patient identity, and normalized `[x0, y0, x1, y1]` bounding boxes with per-field confidence scores; purges all memory after `IF-03` response. | `FR-03`, `FR-21`, `NFR-08`, `NFR-09`, `NFR-11` |
 | **CMP-14** | Prohibited-Intent & Schema Validator | `Z4` | Validates candidate payloads against `CandidateExtractionResult` JSON Schema, enforces confidence thresholds, and strips any non-factual/interpretive tokens before delivery. | `FR-08`, `FR-13`, `NFR-07`, `NFR-09` |
+
+Prototype modules that are not in CMP-01–CMP-14. CMP-12’s “classifies lab report type” is not built. CMP-13 runs in process under the names below, not as a VLM. CMP-01’s 24-word recovery phrase and CMP-07’s patient MFA are not built. CMP-05 reads query parameters `share` and `k`, not a URL fragment. Schema check is `schema_check` in the agent and `schemas/candidate_extraction_result_schema_v1.json`. The prohibited-language scan is `find_interpretive_language` in the workflow.
+
+| Module | What it does | Where |
+| :--- | :--- | :--- |
+| Second OCR pass | Raster only. Keeps a recovered line at confidence ≥ 70. Model id `tesseract-ocr-second-pass`. Text-layer lines still win. | `labtrail_extraction.py` (`_recover_uncovered_lines`, `_merge_ocr_lines`). PR #1. Tests in `tests/test_labtrail_extraction.py`. |
+| Extraction agent | Plan, check, retry. Budget 12 steps and 20 s. Never accepts a row. | `labtrail_agent.run_extraction_agent`, called from `app.ingest` and from the benchmark. PR #3. |
+| Benchmark harness | Row exact, same-bytes repeatability, perturbation agreement, pass/fail. Not a CI job. | `labtrail_reliability.py`, `scripts/benchmark_extraction.py`. PR #2. Results in `docs/benchmark_results.md`. |
+| Email and SMS adapters | SMTP, Resend, SendGrid, or Twilio when that channel’s secrets are set. | `labtrail_delivery.deliver`. PR #8. `tests/test_labtrail_delivery.py`. |
+| Demo Outbox | No provider keys: status `demo`. The message stays on screen and is not sent. | `labtrail_delivery.py` (`OUTBOX_WARNING`). Sent shares shows demo outbox. |
 
 ---
 
@@ -480,9 +692,9 @@ flowchart TB
 | :--- | :--- | :--- |
 | **OQ-01** | How is patient identity matched across differing lab name formats? | **Resolved (`FR-21`):** Never auto-merged. Asserted identity strings are stored verbatim; unrecognized renderings hold in review until confirmed once per `(source_lab, asserted_name_exact)` pair. |
 | **OQ-03** | Can a patient delete an accepted value already viewed by a recipient? | **Resolved (`FR-24`):** Accepted values previously shared cannot be silently deleted; patient marks them `RETRACTED_BY_PATIENT`, immediately invalidating/regenerating active share bundles and preserving immutable audit history. |
-| **OQ-07** | Under blind hosting (`C-08`), where does extraction run without breaking zero-knowledge custody? | **Resolved (`Z4` Ephemeral Pipeline):** Extraction runs in an isolated, zero-retention compute worker (`Z4`) authorized solely by a transient per-upload session token (`IF-02`), returning candidates to `Z1` for client-side encryption and immediately wiping worker memory/disk. |
-| **OQ-08** | What happens if a patient loses their encryption key? | **Resolved (`FR-23`):** Opt-in client-side 24-word BIP-39 mnemonic recovery phrase wraps `PMK` offline on `Z1`, paired with mandatory onboarding disclosure that the operator holds zero recovery capability. |
-| **OQ-09** | How does a recipient access a split-key encrypted share without installing software or creating an account? | **Resolved (`IF-05`, `CMP-05`):** Standard browser loads the single-page `Z1-R` web client, extracts `#<Recipient_Share>` locally from the URL fragment, authenticates via `grant_id`, the recipient email, and the access code (`FR-22`), fetches `Server_Share` + `bundle_ciphertext`, and decrypts in-browser via Web Crypto. |
+| **OQ-07** | Under blind hosting (`C-08`), where does extraction run without breaking zero-knowledge custody? | **Design resolution (`Z4`):** an isolated, zero-retention worker. **Prototype:** that worker is not built. `app.ingest` calls `run_extraction_agent` in the Streamlit process. The process that stores the ciphertext can also see the upload. |
+| **OQ-08** | What happens if a patient loses their encryption key? | **Design resolution (`FR-23`):** a 24-word BIP-39 phrase. **Prototype:** not built. The record file uses a passphrase (minimum 10 characters), Argon2id, and AES-256-GCM. A lost passphrase cannot be reset. |
+| **OQ-09** | How does a recipient access a split-key encrypted share without installing software or creating an account? | **Prototype (`FR-22`, `CL-41`):** the link is `{base}/?share={grant_id}&k={base64url}`. The recipient types the email and the 6-digit code. `open_share` decrypts in the Streamlit process. The code is not in the URL and does not have to travel on a separate channel. With no provider, status is `demo` and the message stays in the Outbox. The earlier paper resolution (URL fragment and in-browser Web Crypto, CL-20) is not what the app does. |
 
 ### 6.3 Risk Register (`R-01` – `R-10`)
 
@@ -493,11 +705,17 @@ flowchart TB
 | **R-03** | Feature creep into clinical interpretation / SaMD territory. | High | Hard architectural exclusion (`Figure 2`), automated prohibited-intent filter (`FR-13`, `CMP-14`), `SH-06` release gate (`NFR-16`). |
 | **R-04** | Forgotten or overly broad sharing grants. | Medium | Explicit analyte/date scoping (`FR-14`), mandatory expiration (`NFR-02`), immutable access log (`FR-16`). |
 | **R-05** | Faulty conversion factor or unannounced rule update distorts series. | High | Versioned reference data owned by `SH-05`, regression suite gate, no silent recomputation of accepted values (`NFR-17`). |
-| **R-06** | Patient review fatigue causes rubber-stamping of candidates. | Medium | Highlight low-confidence/unmapped exceptions, display cropped source row beside input, track correction metrics. |
+| **R-06** | Patient review fatigue causes rubber-stamping of candidates. | Medium | Highlight low-confidence and unmapped rows, show the source crop beside the fields, and require a checkbox before **Review all and confirm all labs** or **Confirm all reports**. Rows a single Accept or Confirm would refuse stay put. Rejected rows stay rejected (PR #5, PR #7). |
 | **R-07** | Server breach exposes stored health records. | High | Zero-knowledge client-side AES-256-GCM encryption (`C-08`, `NFR-03`), TLS 1.3, MFA (`NFR-04`), append-only audit (`NFR-13`). |
 | **R-08** | Clinicians distrust patient-curated data. | Medium | Immutable source artifact linkage (`FR-10`, `NFR-05`), explicit `AS_EXTRACTED` vs. `CORRECTED_BY_PATIENT` badges (`NFR-06`). |
 | **R-09** | Recipient source page leaks ungranted panel rows via text layer or bad bbox. | High | Flattened PNG rasterization with zero text layer (`FR-19`, `NFR-19`); full page withholding on missing/unreliable bbox (`FR-20`). |
-| **R-10** | **Post-retrieval retention:** Recipient views, prints, screenshots, or locally saves decrypted data—or retains both `bundle_ciphertext` and `Server_Share` captured prior to revocation—and patient later revokes the grant. | High (Residual) | Revocation destroys `Server_Share` within $\le 5.0\text{ s}$ (`NFR-12`), blocking all future server-mediated decryption. Because no technical control can erase data or cryptographic shares already captured on a recipient's device, risk is mitigated by narrow grant scoping (`FR-14`), per-session 2FA (`FR-22`), full access logging (`FR-16`), and a **mandatory verbatim disclosure** shown to the patient before grant creation (Section 7.5.5). |
+| **R-10** | **Post-retrieval retention:** Recipient views, prints, screenshots, or locally saves decrypted data—or retains both `bundle_ciphertext` and `Server_Share` captured prior to revocation—and patient later revokes the grant. | High (Residual) | Revocation destroys `Server_Share` (`NFR-12` design target $\le 5.0\text{ s}$; the demo destroy is local and immediate) and blocks later opens. Nothing erases a page the recipient already saved. Mitigations in the app: narrow grant scope (`FR-14`), recipient email plus access code on every open (`FR-22`, `CL-41`), the access log (`FR-16`), and a checkbox before send. The verbatim notice is Section 7.5.6. The checkbox label is `I understand what sharing and revoking can and cannot do`. Delivery text is `DELIVERY_NOTICE` and `FOOTER_NOTE` in `labtrail_delivery.py`. |
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Which open questions are resolved in the design, and which are resolved in the demo. Compare the on-screen consent with Section 7.5.6 before you call them the same text.
+> - For OQ-09, what does a clinician actually type, and where is the key?
+> - For OQ-08, what do you tell a patient who loses the passphrase?
+> - Evidence to cite: OQ-07, OQ-08, and OQ-09 rows; `labtrail_delivery.py`; checkbox string in `app.py`.
 
 ---
 
@@ -508,7 +726,15 @@ flowchart TB
 1. **Report Ingestion & Ephemeral Extraction (`IF-01` $\rightarrow$ `IF-02` $\rightarrow$ `IF-03`):** The patient selects a local report in `Z1`. `Z1` computes its SHA-256 hash (`FR-06`), uploads the file over TLS 1.3 (`IF-01`) to `Z2`, which authenticates the session and invokes an isolated `Z4` extraction worker (`IF-02`). `Z4` extracts structured candidates and bounding boxes, validates schema and confidence thresholds (`CMP-14`), returns `CandidateExtractionResult` (`IF-03`), and zeroizes worker memory/disk. `Z1` immediately encrypts both the raw source file and the candidate set under keys derived from `PMK` and persists them to `CMP-08` in `Z3`.
 2. **Deterministic Normalization & Patient Verification (`CMP-03`, `CMP-04`):** `Z1` fetches signed reference tables from `CMP-11`, maps analyte codes (`FR-04`), applies deterministic unit conversions (`FR-05`), checks identity confirmation status (`FR-21`), and presents candidates in the review queue (`FR-08`). Patient acceptance or correction (`FR-09`) writes encrypted `AcceptedObservation` records to `CMP-08` and emits a hash-chained audit event to `CMP-10`; any prior/new clinical values are client-encrypted in the event details.
 3. **Zero-Knowledge Share Bundle Creation (`IF-04a`):** On `Z1`, `CMP-02` filters accepted values to the granted scope, renders redacted flattened PNGs (`FR-19`, `NFR-19`), serializes `ShareBundle`, encrypts it under a fresh 256-bit `Grant_Key` via AES-256-GCM with canonical AAD, splits `Grant_Key` via 2-of-2 XOR, and registers `grant_id`, `Server_Share`, `IV`, canonical public AAD fields, and `bundle_ciphertext` with `CMP-09` (`IF-04a`).
-4. **Recipient Verification, Split-Key Retrieval & Decryption (`IF-05`):** Recipient (`Z1-R`) opens `https://app.labtrail.example/share/<grant_id>#<Recipient_Share>`, submits `grant_id`, the recipient email, and the access code (`FR-22`) over `IF-05`, receives `Server_Share`, `IV`, canonical public fields, and `bundle_ciphertext` from `CMP-09`, reconstructs `Grant_Key` and canonical AAD in-browser, and decrypts `ShareBundle` only if GCM authentication succeeds (`NFR-20`).
+4. **Recipient Verification, Split-Key Retrieval & Decryption (`IF-05`):** The planned host opens `https://app.labtrail.example/share/<grant_id>#<Recipient_Share>`. The prototype link is `{base}/?share={grant_id}&k={base64url}`. The recipient submits the email and the access code (`FR-22`, `CL-41`). `open_share` takes the grant id, the recipient share, the email, and the access code. There is no `session_nonce`. With no provider, the message stays in the Outbox and is not sent. Decrypt succeeds only if GCM authentication succeeds (`NFR-20`).
+
+Prototype path for steps 1–4: `app.ingest` calls `run_extraction_agent` in the Streamlit process. There is no TLS upload to Z2, no Z4 worker, and no remote memory wipe. Optional later: `encrypt_record` writes a downloaded `.vault` file.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** One paragraph that is the path you can run, and one that is still the design.
+> - What is the first function that sees the file?
+> - What never happens to the file in the demo?
+> - Evidence to cite: `app.ingest`; `run_extraction_agent`; `labtrail_vault.encrypt_record`; §5.0.
 
 ### 7.2 Interface Contracts (`IF-01` – `IF-05`)
 
@@ -518,7 +744,13 @@ flowchart TB
 | **IF-02** | `CMP-06` (`Z2`) $\rightarrow$ `CMP-12` (`Z4`) | Internal mTLS; Ephemeral Job Token (`TTL = 90s`) | `job_id`, `file_bytes`, `mime_type`, `reference_table_version`. | Worker runs with zero persistent disk and zero outbound network access; hard timeout at `60s` (`NFR-11`). |
 | **IF-03** | `CMP-14` (`Z4`) $\rightarrow$ `CMP-04` (`Z1`) | HTTPS / TLS 1.3; Ephemeral Job Token | `CandidateExtractionResult` JSON (Section 7.3) + per-page coordinate metadata. | Worker wipes RAM immediately after `200 OK` delivery; schema failure triggers `502` and retry/manual fallback. |
 | **IF-04a** | `CMP-01`/`02` (`Z1`) $\rightarrow$ `CMP-09` (`Z3`) | HTTPS / TLS 1.3; Patient Bearer + MFA | `grant_id`, `recipient_identity_hash`, `second_factor_verifier_hash`, `expires_at`, `schema_version`, `server_share` (256-bit), `iv_nonce` (96-bit), `bundle_ciphertext` (AES-256-GCM output including 128-bit tag). Recipient display name remains on `Z1`; scope (`granted_analytes`, `range_start`, `range_end`) remains on `Z1` and is represented only inside the encrypted bundle. Neither is sent as plaintext metadata. | Rejects if `expires_at` is missing or $> 5\text{ years}$ (`NFR-02`); rejects if plaintext scope, `Recipient_Share`, or `Grant_Key` is present in payload; logs `GRANT_CREATED` (`CMP-10`). |
-| **IF-05** | `CMP-05` (`Z1-R`) $\rightarrow$ `CMP-09` (`Z3`) | HTTPS / TLS 1.3; `grant_id` + Per-Session 2FA (`FR-22`) | **Request:** `grant_id`, `second_factor_proof`, `session_nonce`.<br/>**Response:** `grant_id`, `schema_version`, `iv_nonce` (96-bit), `server_share` (256-bit), `bundle_ciphertext`. *(Note: Wrapped keys are deprecated; `bundle_ciphertext` is encrypted directly under `Grant_Key`.)* | Fails closed (`403`/`503`) if revoked, expired, locked out ($\ge 5$ failed 2FA attempts), or lease stale (`NFR-12`, `NFR-15`); logs `ACCESS_GRANTED` or `ACCESS_DENIED` (`CMP-10`). |
+| **IF-05** | `CMP-05` (`Z1-R`) $\rightarrow$ `CMP-09` (`Z3`) | HTTPS / TLS 1.3; `grant_id` + recipient email + access code (`FR-22`, `CL-41`). The code may travel with the link. | **Design request:** `grant_id`, recipient email, access code.<br/>**Prototype `open_share`:** grant id, recipient share, email, access code. No `session_nonce`.<br/>**Response:** `grant_id`, `schema_version`, `iv_nonce` (96-bit), `server_share` (256-bit), `bundle_ciphertext`. | Lock at 5 failures matches. The UI shows sentences (`That email address or code is not correct.`, `This link is locked…`, `The patient has revoked this share.`, `The patient's access for this link has ended (revoked or expired).`). HTTP 403 and 503 are the design, not the demo strings. |
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Which of IF-01–IF-05 are real function calls, and which are still a future HTTP API.
+> - What arguments does open actually take?
+> - Will you keep IF-01–IF-05 as the planned API and say the prototype does not expose them?
+> - Evidence to cite: `open_share` in `labtrail_sharing.py`; the sentences in `app.py`.
 
 ### 7.3 Canonical Data Schemas
 
@@ -704,8 +936,8 @@ flowchart TB
 | 10 | Identity (`FR-21`) | Asserted patient name differs from all confirmed renderings | Exact normalized string check (`CMP-04`) | Hold entire report in `IDENTITY_CONFIRMATION_REQUIRED`; block all candidates from timelines. | `FR-21` |
 | 11 | Identity (`FR-21`) | Report belongs to another family member | Patient selects "Not my report" (`FR-21`) | Reject report and candidates (`REJECTED`); log event; zero values enter timelines. | `FR-21` |
 | 12 | Extraction (`Z4`) | Low field confidence ($< \tau_{\text{conf}}$) on value or unit | Confidence filter (`CMP-14`) | Tag `MANDATORY_EXCEPTION_REVIEW`; highlight low-confidence field in UI (`FR-08`). | `FR-08`, `NFR-09` |
-| 13 | Extraction (`Z4`) | Illegible or smudged value on scanned photo | Null value + low confidence (`CMP-13`) | Emit `value_text: null` (never guess); require manual entry or rejection by patient. | `FR-03`, `NFR-08` |
-| 14 | Extraction (`Z4`) | Bounding box missing or region confidence $< 0.85$ | Region validator (`CMP-14`) | Set `region_available = false`, `bounding_box = null`; usable by patient (`FR-10`), withheld from recipient images (`FR-20`). | `FR-10`, `FR-20` |
+| 13 | Extraction (`Z4`) | Illegible or smudged value on scanned photo | Null value + low confidence (`CMP-13`) | Emit `value_text: null` (never guess); require manual entry or rejection by patient. A wrong digit that still parses is not null. Current miss: scan LDL `3.1` read as `31` (`docs/benchmark_results.md`). The agent keeps it. | `FR-03`, `NFR-08` |
+| 14 | Extraction (`Z4`) | Bounding box missing or region confidence $< 0.80$ | Region validator (`CMP-14`) | Floor is `REGION_CONFIDENCE_FLOOR = 0.8`. A low-confidence box can still be stored and shown to the patient. The share withholds the page. The box is not cleared at 0.85. | `FR-10`, `FR-20` |
 | 15 | Normalization | Unrecognized analyte name (`UNMAPPED`) | Reference map lookup (`CMP-03`) | Flag `UNMAPPED`; hold in review until patient selects standard code or creates custom unmapped series. | `FR-04` |
 | 16 | Normalization | Missing unit on extracted numeric value | Unit presence check (`CMP-03`) | Route to review; block canonical conversion until patient supplies unit from source crop. | `FR-05`, `FR-08` |
 | 17 | Normalization | Valid unit has no conversion factor to canonical unit | Conversion table lookup (`CMP-03`) | Retain original value/unit (`UNCONVERTIBLE_RETAINED`), exclude from plotted chart, display in table below chart. | `FR-05`, `FR-12` |
@@ -720,13 +952,29 @@ flowchart TB
 | 26 | Redaction (`FR-20`) | Granted row has `region_available == false` | Bundle builder safety check (`CMP-02`) | Omit page image from `ShareBundle` completely; include structured value + `page_image_withheld_reason`. | `FR-20` |
 | 27 | Post-Share Edit | Patient retracts an accepted value included in active grants | Retraction workflow (`FR-24`) | Mark `RETRACTED_BY_PATIENT`, regenerate active affected share bundles without value, log immutable event. | `FR-24` |
 | 28 | Recipient Auth | Recipient opens share link without `#<Recipient_Share>` fragment | Client fragment check (`CMP-05`) | Display clear error stating link is incomplete; make zero key-retrieval requests to `Z3`. | `C-08`, `NFR-20` |
-| 29 | Recipient Auth | Incorrect second factor submitted on `IF-05` | `CMP-07` verifier | Return `401 Unauthorized`, increment `failed_attempts`, log `ACCESS_DENIED` (`CMP-10`). | `FR-22`, `FR-16` |
-| 30 | Recipient Auth | 5 consecutive failed second-factor attempts on a grant | Brute-force guard (`CMP-07`, `CMP-09`) | Transition grant to `LOCKED`, destroy `Server_Share`, notify patient via access log. | `FR-22`, `NFR-04` |
+| 29 | Recipient Auth | Incorrect email or access code submitted on open (`IF-05`) | `open_share` / `ShareServer.retrieve` | Deny the open, increment `failed_attempts`, log the denial. The code may already have traveled with the link (`CL-41`). | `FR-22`, `FR-16` |
+| 30 | Recipient Auth | 5 consecutive failed email or access-code attempts on a grant | Brute-force guard | Transition grant to `LOCKED`, destroy `Server_Share`. | `FR-22`, `NFR-04` |
 | 31 | Recipient Auth | Recipient accesses an expired grant (`now >= expires_at`) | Policy check (`CMP-09`) | Deny (`403 Forbidden`), purge expired `Server_Share`, log `ACCESS_EXPIRED`. | `FR-14`, `NFR-02` |
 | 32 | Revocation | Recipient requests `IF-05` after patient revokes grant | Authoritative / lease check (`CMP-09`) | Deny (`403 Forbidden`) within $\le 5.0\text{ s}$ of $t_{\text{ack}}$; `Server_Share` already zeroized. | `FR-15`, `NFR-12` |
 | 33 | Availability | `Z3` enforcement node loses connectivity to primary grant store | Lease / quorum check (`CMP-09`, `NFR-15`) | **Fail closed:** refuse `IF-05` (`503 Service Unavailable`); never serve `Server_Share` on stale/unverified state. | `NFR-12`, `NFR-15` |
 | 34 | Decryption | `bundle_ciphertext` or canonical `AAD` tampered in transit/storage | Web Crypto AES-GCM tag verify (`CMP-05`) | `crypto.subtle.decrypt` throws `OperationError`; release zero plaintext bytes; display integrity failure. | `NFR-20` |
-| 35 | Key Recovery | Patient forgets password / clears browser storage | Recovery flow (`CMP-01`, `FR-23`) | Prompt for 24-word BIP-39 recovery phrase (`FR-23`) to unwrap `PMK`; if unconfigured, confirm irrecoverability per disclosure. | `FR-23`, `OQ-08` |
+| 35 | Key Recovery | Patient forgets password / clears browser storage | Recovery flow (`CMP-01`, `FR-23`) | Prompt for 24-word BIP-39 recovery phrase (`FR-23`) to unwrap `PMK`; if unconfigured, confirm irrecoverability per disclosure. Not built. A lost passphrase cannot be reset. | `FR-23`, `OQ-08` |
+
+Rows that describe the hosted design rather than the running app:
+
+| Row | This matrix | Prototype |
+| :--- | :--- | :--- |
+| 03 | Reject over 25 MB or 30 pages | Size cap `_MAX_UPLOAD_BYTES` is 25 MiB. Pixel cap `MAX_RASTER_PIXELS` is 40,000,000. No 30-page limit is in the Python. |
+| 05 | Z4 timeout at 60 s returns HTTP 504 | Agent budget is 20 s and 12 steps, then it returns the rows it has, flagged. It does not return HTTP 504. |
+| 06 | Z4 circuit breaker returns 503 | No remote extractor. |
+| 07 | Non-lab document routed as `NON_LAB_DOCUMENT` | Not in the code. Unsupported types fail at the uploader or at parse. |
+| 35 | 24-word recovery prompt | Not built. |
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Which exception rows you implemented, and which are still the hosted design.
+> - How will you mark a row that is specified but not built, without deleting the design?
+> - Why is the share threshold 80%, and where is that visible in review?
+> - Evidence to cite: the table above; `REGION_CONFIDENCE_FLOOR = 0.8`; `docs/benchmark_results.md` miss list.
 
 ---
 
@@ -758,14 +1006,15 @@ Earlier architectural drafts contemplated encrypting `ShareBundle` under a symme
    Immediately after computing `Server_Share` and `Recipient_Share`, `CMP-01` overwrites the in-memory buffers holding `Grant_Key` and `plaintext_bundle` with zeros (`NFR-20`).
 5. **Registration & Recipient Link Assembly (`IF-04a`):**
    * `Z1` transmits `grant_id`, `Server_Share`, `IV`, `schema_version`, `expires_at`, `recipient_identity_hash`, `second_factor_verifier_hash`, and `bundle_ciphertext` to `CMP-09` (`Z3`) over `IF-04a`. The recipient display name remains client-side; analyte/date scope remains client-side and is represented only inside the encrypted bundle.
-   * `Z1` formats the recipient share URL placing `Recipient_Share` exclusively in the **URI fragment**:
+   * The planned host formats the recipient share URL placing `Recipient_Share` exclusively in the **URI fragment**:
      $$\texttt{https://app.labtrail.example/share/}\langle\texttt{grant\_id}\rangle\texttt{\#}\langle\texttt{base64url(Recipient\_Share)}\rangle$$
-   * The patient delivers the share URL and the 6-digit access code (`FR-22`) together, by email or SMS. The code is not embedded in the URL. The recipient email is still checked at open, five failures lock the grant, and expiry or revocation destroys `Server_Share`.
+     The prototype does not use this fragment URL. See §7.5.4.
+   * The patient delivers the share URL and the 6-digit access code (`FR-22`, `CL-41`) together, by email or SMS. The code is not embedded in the URL and is not required to travel on a separate channel. The recipient email is still checked at open, five failures lock the grant, and expiry or revocation destroys `Server_Share`. With no provider configured, the message stays in the Outbox and is not sent.
 
 #### 7.5.3 Recipient Reconstruction, Canonical AAD Verification & Fail-Closed Decryption
 
 1. **Fragment Extraction & Hash Scrubbing (`Z1-R`):** Upon loading the share URL, `CMP-05` reads `window.location.hash` locally in JavaScript, decodes `Recipient_Share` (256 bits) into a volatile `Uint8Array`, and immediately invokes `history.replaceState(null, "", window.location.pathname)` to remove the fragment from the active address bar.
-2. **Authenticated Server Share Retrieval (`IF-05`):** The recipient enters the access code and the email address the share was sent to (`FR-22`). `CMP-05` sends `(grant_id, second_factor_proof)` over TLS 1.3 to `CMP-09` (`IF-05`). If valid, active, and unrevoked, `CMP-09` logs `ACCESS_GRANTED` (`CMP-10`) and returns `(grant_id, schema_version, iv_nonce, server_share, bundle_ciphertext)`.
+2. **Authenticated Server Share Retrieval (`IF-05`):** The recipient enters the access code and the email address the share was sent to (`FR-22`, `CL-41`). The prototype calls `open_share` with the grant id, the recipient share, the email, and the access code. It does not send a separate-channel `second_factor_proof`. If the grant is valid, active, and unrevoked, the grant service logs the open and returns the server share and ciphertext.
 3. **In-Browser Key Reconstruction & AAD Binding (`Z1-R`):** `CMP-05` reconstructs:
    $$\text{Grant\_Key} = \text{Server\_Share} \oplus \text{Recipient\_Share}$$
    and independently constructs $\text{AAD} = \text{CanonicalJSON}(\{\texttt{"grant\_id"}: \text{grant\_id},\ \texttt{"schema\_version"}: \text{schema\_version}\})$ from the validated fields.
@@ -776,7 +1025,14 @@ Earlier architectural drafts contemplated encrypting `ShareBundle` under a symme
 #### 7.5.4 Trust Boundary & URI Fragment Qualifications
 
 * **Trusted-Client Assumption (`C-08`):** Zero-knowledge confidentiality against the hosting operator holds under the **trusted-client assumption**: the hosting operator delivers the HTML/JS/WASM application bundle executed in `Z1` and `Z1-R`. If a compromised operator served malicious client code, that code could exfiltrate keys during client execution. To harden this boundary, all client releases are built reproducibly from public source, signed at release, and served with strict Content Security Policy (`CSP` with `connect-src 'self'`) and Subresource Integrity (`SRI`) hashes (`NFR-20`).
-* **URI Fragment HTTP-Request Isolation (Not Out-of-Band):** Placing `Recipient_Share` in the URI fragment (`#...`) guarantees **HTTP-request isolation** per RFC 3986—browsers never transmit the fragment to `Z2`/`Z3` in HTTP requests, server logs, or `Referer` headers. However, the fragment is **not** an out-of-band channel: it is stored in the recipient's browser history, bookmarks, or clipboard if copied, and resides on the recipient's device alongside the active viewer. The access code (`FR-22`) is not placed in the URL. LabTrail may deliver the link and the code together by email or SMS. That is a convenience tradeoff: anyone who can read that inbox or phone has both pieces. Opening the share still requires the link, the code, and the recipient email address; five failed attempts lock the grant; expiry and revocation destroy `Server_Share`. `history.replaceState` still scrubs the fragment from the address bar.
+* **URI Fragment HTTP-Request Isolation (planned host, not the prototype):** Placing `Recipient_Share` in the URI fragment (`#...`) would keep it out of the HTTP request. CL-37 uses “out-of-band” for that fragment isolation. That is a different meaning from CL-41. CL-41 says the access code does not have to travel on a separate channel. Do not merge the two meanings. The fragment sentences in §7.5.2 and §7.5.3 (`window.location.hash`, `history.replaceState`, `crypto.subtle.decrypt`) are the planned host. They are not the recipient page.
+* **Prototype link:** The app builds `{base}/?share={grant_id}&k={base64url(Recipient_Share)}` (`app.py`). Streamlit cannot read fragments (`labtrail_sharing.py`). There is no fragment scrub. The access code is not in the URL. Email or SMS may carry the link and the code together (`CL-41`). With no provider, status is `demo` and the message stays in the Outbox. Opening still requires the link, the code, and the recipient email. Five failures, expiry, and revoke destroy `Server_Share`.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** What you implemented from §7.5, and what is still the paper protocol. The FR-22 tradeoff (one inbox holds both secrets) needs your own sentences. The convenience sentence that was already in this section is not a substitute for that.
+> - Which sentence in §7.5.2 is true of the demo after PR #8?
+> - What will you tell a reader who looks for a fragment in the link you copy?
+> - Evidence to cite: `labtrail_sharing.py` lines 20–22; `labtrail_delivery.py`; CL-41; tests in `tests/test_labtrail_sharing.py` and `tests/test_labtrail_vault.py`. AES-256-GCM, a fresh key, a 96-bit nonce, and AAD of `grant_id` plus `schema_version` match the code. The PMK hierarchy, WebAuthn, 24-word phrase, and 5-second leases do not.
 
 #### 7.5.5 Five-Second Revocation Clock, Bounded Leases & Fail-Closed Enforcement (`NFR-12`)
 
@@ -810,18 +1066,18 @@ Earlier architectural drafts contemplated encrypting `ShareBundle` under a symme
 ```mermaid
 stateDiagram-v2
     [*] --> UPLOADED : FR-01 File Uploaded (IF-01)
-    UPLOADED --> EXTRACTING : IF-02 Dispatched to Z4
+    UPLOADED --> EXTRACTING : Prototype ingest calls the agent in process
     EXTRACTING --> EXTRACTION_FAILED : Timeout / Corrupt File
     EXTRACTION_FAILED --> [*] : Patient Discards or Retries
 
     EXTRACTING --> IDENTITY_HOLD : FR-21 Unconfirmed Lab Name Rendering
     IDENTITY_HOLD --> REJECTED : Patient Confirms Not Me
-    IDENTITY_HOLD --> PENDING_REVIEW : Patient Confirms Identity Rendering
+    IDENTITY_HOLD --> PENDING_REVIEW : Confirm report, or Confirm all reports after acknowledgement
 
     EXTRACTING --> PENDING_REVIEW : FR-21 Identity Matched (IF-03 Delivered)
 
-    PENDING_REVIEW --> ACCEPTED : FR-09 Patient Accepts or Corrects
-    PENDING_REVIEW --> REJECTED : FR-09 Patient Rejects Candidate
+    PENDING_REVIEW --> ACCEPTED : Accept or correct one row, or Review all and confirm all labs after acknowledgement
+    PENDING_REVIEW --> REJECTED : Patient rejects, or an identification line is auto-rejected (Restore returns it)
 
     ACCEPTED --> RETRACTED_BY_PATIENT : FR-24 Post-Share Retraction
 
@@ -833,7 +1089,13 @@ stateDiagram-v2
     end note
 ```
 
-**Figure 5 — Candidate & Report Review State Machine.** No transition exists from `EXTRACTED` or `PENDING_REVIEW` to `ACCEPTED` without an explicit patient actor event (`FR-08`, `NFR-08`). Review provenance is stored separately as `AS_EXTRACTED` or `CORRECTED_BY_PATIENT`.
+**Figure 5 — Candidate & Report Review State Machine.** No transition to `ACCEPTED` exists without an explicit patient event (`FR-08`, `NFR-08`). **Confirm all reports** and **Review all and confirm all labs** are that event, once, after a checkbox. Reports or rows the single-item button would refuse do not move. Rejected rows stay rejected. **Confirm all reports** does not accept result rows. Provenance is `AS_EXTRACTED` or `CORRECTED_BY_PATIENT`. Bulk confirm uses `accept_candidate`. See also `docs/implementation.md` Figures 3a, 3b, and 4.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** How confirming many rows stays an explicit patient action.
+> - What does the patient have to check before the button enables?
+> - What still cannot be confirmed in bulk?
+> - Evidence to cite: PR #5 (https://github.com/renee127/LabTrail/pull/5); PR #7 (https://github.com/renee127/LabTrail/pull/7); `tests/test_batch_review.py`; `tests/test_bulk_confirm.py`.
 
 #### 7.6.2 Grant Lifecycle & 5-Second Revocation State Machine
 
@@ -842,8 +1104,8 @@ stateDiagram-v2
     [*] --> PREPARING_CLIENT : Patient Selects Analytes, Dates & Expiry (FR-14)
     PREPARING_CLIENT --> ACTIVE : IF-04a Registers Server_Share + Ciphertext (TTL <= 5yr)
 
-    ACTIVE --> ACTIVE : IF-05 Valid 2FA Session (Logs ACCESS_GRANTED)
-    ACTIVE --> LOCKED : FR-22 >= 5 Failed 2FA Attempts (Destroys Server_Share)
+    ACTIVE --> ACTIVE : Valid email and access code (Logs ACCESS_GRANTED)
+    ACTIVE --> LOCKED : FR-22 >= 5 failed email or code attempts (Destroys Server_Share)
     ACTIVE --> EXPIRED : Clock >= expires_at (Destroys Server_Share)
     ACTIVE --> REVOKED : FR-15 Patient Revokes (Destroys Server_Share <= 5.0s)
     ACTIVE --> BUNDLE_REFRESHED : FR-24 Shared Value Retracted (New Key & Bundle)
@@ -854,7 +1116,7 @@ stateDiagram-v2
     REVOKED --> [*]
 ```
 
-**Figure 6 — Grant Lifecycle State Machine.** Terminal states (`LOCKED`, `EXPIRED`, `REVOKED`) enforce immediate cryptographic zeroization of `Server_Share` in `CMP-09`.
+**Figure 6 — Grant Lifecycle State Machine.** Terminal states (`LOCKED`, `EXPIRED`, `REVOKED`) destroy `Server_Share`. Labels are email plus access code (`FR-22`, `CL-41`), not a separate-channel second factor. `BUNDLE_REFRESHED` (FR-24) is not built. A demo Outbox share can still be `ACTIVE`; “not sent” is not a state in this figure.
 
 ---
 
@@ -886,16 +1148,20 @@ sequenceDiagram
     Z1->>Z1: Encrypt ShareBundle with AES-256-GCM + canonical AAD(grant_id, schema_version)
     Z1->>Z1: Split Grant_Key: Recipient_Share = Grant_Key XOR Server_Share; zeroize Grant_Key
     Z1->>Z3: IF-04a Register grant_id, Server_Share, IV, AAD fields, bundle_ciphertext
-    Z1-->>Patient: Display URL (https://.../share/grant_id#Recipient_Share) and access code
+    Z1-->>Patient: Display link (query parameters share and k) and access code
     Patient->>Z1: Confirm send by email or SMS
-    Z1-->>Clinician: Deliver share URL and access code together (FR-22)
+    alt Provider configured
+        Z1-->>Clinician: Deliver link and access code together (FR-22, CL-41)
+    else No provider
+        Z1-->>Patient: Outbox keeps the message. LabTrail does not send it
+    end
 
-    Note over Clinician,Z3: Phase 3: Authenticated Recipient Access & In-Browser Decryption
-    Clinician->>Z1R: Open share URL (fragment #Recipient_Share stays in browser)
-    Z1R->>Z1R: Read Recipient_Share into volatile RAM & scrub window.location.hash
+    Note over Clinician,Z3: Phase 3: Recipient opens with email and access code
+    Clinician->>Z1R: Open link (query parameters share and k)
+    Z1R->>Z1R: Read k in the app process. No fragment scrub
     Clinician->>Z1R: Enter recipient email and access code
-    Z1R->>Z2: IF-05 Request grant_id + second_factor_proof
-    Z2->>Z3: Verify 2FA, check authoritative/bounded lease (<5s), log ACCESS_GRANTED
+    Z1R->>Z2: open_share grant id, recipient share, email, access code
+    Z2->>Z3: Check email and access code (FR-22). Five failures lock the grant
     Z3-->>Z1R: Return Server_Share, IV, grant_id, schema_version, bundle_ciphertext
     Z1R->>Z1R: Reconstruct Grant_Key = Server_Share XOR Recipient_Share & verify canonical AAD
     Z1R->>Z1R: AES-256-GCM decrypt ShareBundle -> render read-only timeline & redacted PNGs
@@ -911,7 +1177,13 @@ sequenceDiagram
     Z3-->>Z1R: 403 Forbidden (Denied within <= 5.0s of t_ack; Server_Share destroyed)
 ```
 
-**Figure 7 — End-to-End Sequence Interaction Model.** Illustrates ephemeral `Z4` extraction, client-side AES-256-GCM encryption with 2-of-2 XOR key splitting, fragment-isolated recipient retrieval, and $\le 5.0\text{ s}$ revocation enforcement.
+**Figure 7 — End-to-End Sequence Interaction Model.** The send and open steps match the prototype: query parameters `share` and `k`, email plus access code together (`CL-41`), and an Outbox when no provider is configured. The upload arrows that still name Z2 and Z4 are the planned host. The demo calls `app.ingest` in process and does not wipe a remote worker. Revoke in the demo is local. Refresh clears a recipient view that the grant service now refuses. There is no measured ≤ 5.0 s distributed deny.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** What you will change on Figure 7 so it matches the link you copy during the demo.
+> - Will you keep the Z2 and Z4 arrows as the planned sequence, with Figure 3a beside them?
+> - Where should the Outbox appear so a grader does not think an email was sent?
+> - Evidence to cite: `docs/implementation.md` Figures 3a and 3b; `labtrail_delivery.py`; PR #8 (https://github.com/renee127/LabTrail/pull/8).
 
 ---
 
@@ -923,7 +1195,20 @@ sequenceDiagram
 | **DR-02** | Flattened Raster Redaction (`FR-19`, `NFR-19`) vs. PDF Overlay Masking | **Selected:** Render granted source pages on `Z1` to HTML5 Canvas, draw opaque black masks over all ungranted bounding boxes, export flattened PNG rasters with zero text layer, and omit pages where `region_available == false` (`FR-20`).<br/>**Rationale:** Eliminates hidden PDF text-layer leaks (`R-09`). | *PDF annotation/rectangle overlay:* Rejected because underlying text remains selectable/extractable.<br/>*Withholding all source images:* Rejected as undermining clinician trust (`FR-10`, `R-08`). |
 | **DR-03** | 2-of-2 XOR Key Split with URI Fragment & Direct AES-256-GCM (`C-08`) | **Selected:** Encrypt `ShareBundle` directly under a fresh 256-bit `Grant_Key` using AES-256-GCM with canonical public AAD (`grant_id`, `schema_version`); split `Grant_Key` into `Server_Share` (stored in `Z3`) and `Recipient_Share` (placed in URL `#fragment`); require the recipient email and a 6-digit access code that is not part of the URL (`FR-22`). The link and the code may be delivered together by email or SMS.<br/>**Rationale:** Enables zero-install browser access (`OQ-09`), blind server storage (`C-08`), HTTP-request isolation of `Recipient_Share`, cryptographic binding of `grant_id`/`schema_version`, and instant server-side revocation by destroying `Server_Share`. Deprecates redundant key-wrapping layers. | *Server-held single encryption key:* Rejected as breaking zero-knowledge custody (`C-08`).<br/>*Recipient public-key encryption:* Rejected because clinicians (`SH-02`) do not hold LabTrail accounts or PGP/WebCrypto keypairs.<br/>*Mandatory separate channel for the access code:* Rejected in `CL-41` because clinicians need the link and the code in one email or SMS. The remaining controls are the recipient email check, 5-attempt lockout, expiry, and revocation. Anyone who can read that inbox or phone holds both pieces. |
 | **DR-04** | Authoritative / Bounded-Lease 5-Second Revocation (`NFR-12`) & Consent Disclosure (`R-10`) | **Selected:** Pin 5-second clock to server acceptance ($t_{\text{ack}}$), destroy `Server_Share` atomically, enforce `IF-05` via authoritative reads or bounded revocable leases ($\text{TTL} + \Delta_{\text{skew}} < 5.0\text{ s}$) failing closed (`NFR-15`), treat active viewer closure as best-effort, and display verbatim `R-10` consent copy at grant creation.<br/>**Rationale:** Eliminates distributed cache race conditions while honestly bounding post-retrieval risks. | *Eventual-consistency read replicas:* Rejected because replication lag can exceed $5.0\text{ s}$.<br/>*Claiming DRM recall of viewed/saved files:* Rejected as technically impossible and misleading to patients (`R-10`). |
-| **DR-05** | Deterministic Versioned Reference Tables (`NFR-17`) vs. LLM-Driven Normalization | **Selected:** Store analyte mappings, unit conversion factors, and comparability rules in signed, versioned tables owned by `SH-05` (`CMP-11`); never silently recompute accepted values.<br/>**Rationale:** Guarantees `C-06` deterministic presentation, auditability, and safety against silent series distortion (`R-05`). | *Runtime LLM unit conversion:* Rejected due to hallucination risk on clinical quantities (`R-01`, `R-05`). |
+| **DR-05** | Deterministic Versioned Reference Tables (`NFR-17`) vs. LLM-Driven Normalization | **Selected:** Store analyte mappings, unit conversion factors, and comparability rules in signed, versioned tables owned by `SH-05` (`CMP-11`); never silently recompute accepted values.<br/>**Rationale:** Guarantees `C-06` deterministic presentation, auditability, and safety against silent series distortion (`R-05`). | *Runtime LLM unit conversion:* Rejected due to hallucination risk on clinical quantities (`R-01`, `R-05`). This row matches the code (`CONVERSION_FACTORS`). Keep it. |
+
+Prototype facts next to these rows. They do not replace the rationale cells.
+
+* **DR-01.** The prototype uses neither the Z4 worker nor a client vision-language model. Extraction is local Tesseract and the PDF text layer. On the 2026-12-02 run, native PDF row exact is 100% (9/9). Phone photos are 78% (21/27), **FAIL**. The rationale “meets NFR-09 on mobile browsers” is not what that photo row shows.
+* **DR-02.** Masks are Pillow plus Tesseract in `redact_source_page`, not an HTML5 Canvas in the browser. Tokens inside granted rows may repeat; text inside masks still fails the leak check (`docs/implementation.md` §5).
+* **DR-03.** Together-delivery matches CL-41. The fragment half of the selected option is not how the demo carries the key. The prototype puts `Recipient_Share` in the query parameter `k`. No provider keys yields Outbox status `demo`.
+* **DR-04.** The 5-second lease is not built. The statement that revoke cannot erase a saved copy matches the README warning.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Design-rationale reflections. What you decided when the paper said to use a model in Z4, and why sending the code with the link was acceptable.
+> - Why local OCR instead of the selected DR-01 option?
+> - What risk did you accept on purpose for FR-22, and what did you refuse even though a model could have papered over `3.1` read as `31`?
+> - Evidence to cite: DR-05 (no LLM conversion) matches `labtrail_workflow.py`; photo verdict in Appendix B.2; CL-41; PR #3 rule that a parsed value is not replaced.
 
 ---
 
@@ -936,17 +1221,46 @@ sequenceDiagram
 | **Inc 0 — Foundation & Crypto Vault** | Repo setup, CI/CD, reproducible build pipeline with SRI (`NFR-20`), `CMP-01` (`PMK`, Argon2id, AES-256-GCM, `FR-23` 24-word recovery), `CMP-06`/`07` auth + MFA, `CMP-08` encrypted blob store, `CMP-10` hash-chained audit log. | `FR-23`, `NFR-03`, `NFR-04`, `NFR-13`, `NFR-20` | Unit tests confirm zero plaintext in `Z3` DB; recovery phrase restores `PMK` offline; audit log rejects `UPDATE`/`DELETE`. |
 | **Inc 1 — Ephemeral Extraction & Review Loop** | `Z4` pipeline (`CMP-12`–`14`), `IF-01`–`IF-03`, `CMP-04` review queue with cropped source regions, `FR-21` identity confirmation, `FR-08`/`FR-09` accept/correct/reject. | `SC-01`, `SC-05`, `FR-01`–`FR-03`, `FR-08`–`FR-10`, `FR-21`, `NFR-08`, `NFR-09` | Benchmark run achieves $\ge 98\%$ PDF / $\ge 90\%$ scan accuracy; `Z4` memory wipe verified; unconfirmed names block timelines. |
 | **Inc 2 — Deterministic Normalization & Timelines** | `CMP-11` versioned reference service, `CMP-03` unit converter (`FR-05`), duplicate detector (`FR-06`), comparability engine (`FR-07`), `CMP-04` timeline & context notes (`FR-11`, `FR-12`), `FR-13` prohibited-intent scanner. | `SC-02`, `SC-03`, `FR-04`–`FR-07`, `FR-11`–`FR-13`, `NFR-10`, `NFR-11`, `NFR-17` | Cross-lab fixture renders unified canonical series with comparability markers; unconvertible values render below chart; $p_{95}$ render $< 2.0\text{ s}$. |
-| **Inc 3 — Split-Key Sharing & Flattened Redaction** | `CMP-02` flattened PNG redactor (`FR-19`, `FR-20`, `NFR-19`), 2-of-2 XOR split + direct AES-256-GCM with canonical AAD (`IF-04a`), `CMP-05` recipient viewer (`Z1-R`), `FR-22` 2FA verification, verbatim `R-10` disclosure. | `SC-04` (Part 1), `FR-14`, `FR-17`, `FR-19`, `FR-20`, `FR-22`, `NFR-19`, `NFR-20` | OCR/text extraction over recipient PNGs yields zero ungranted tokens; missing bbox omits image; AAD tamper test fails closed. |
+| **Inc 3 — Split-Key Sharing & Flattened Redaction** | `CMP-02` flattened PNG redactor (`FR-19`, `FR-20`, `NFR-19`), 2-of-2 XOR split + direct AES-256-GCM with canonical AAD (`IF-04a`), `CMP-05` recipient viewer, `FR-22` email and access code which may travel together (`CL-41`), delivery adapters and the demo Outbox (`labtrail_delivery.py`), verbatim `R-10` disclosure. | `SC-04` (Part 1), `FR-14`, `FR-17`, `FR-19`, `FR-20`, `FR-22`, `NFR-19`, `NFR-20` | OCR leak check over recipient PNGs; missing or low-confidence region omits the image; AAD tamper test fails closed. |
 | **Inc 4 — 5-Second Revocation, Leases & Retraction** | `CMP-09` authoritative/bounded-lease engine ($\text{TTL} = 2.0\text{ s}$), atomic `Server_Share` destruction (`FR-15`, `NFR-12`), fail-closed partition handling (`NFR-15`), `FR-16` access log, `FR-24` post-share retraction. | `SC-04` (Part 2), `FR-15`, `FR-16`, `FR-24`, `NFR-02`, `NFR-12`, `NFR-15` | Automated timer verifies denial within $\le 5.0\text{ s}$ of $t_{\text{ack}}$; network partition fault injection confirms fail-closed `503`. |
 | **Inc 5 — Full Record Portability & Export** | `FR-18` open-schema JSON/CSV + original source files export bundler (`CMP-04`), independent schema reader verification (`NFR-14`). | `FR-18`, `NFR-05`, `NFR-14` | 2,000-value synthetic vault exports in $< 10\text{ min}$ and round-trips losslessly through independent reference parser. |
 | **Inc 6 — Hardening, Accessibility & Boundary Audit** | WCAG 2.1 AA contrast & screen-reader audit (`NFR-10`), `SH-06` regulatory boundary & disclosure inventory review (`NFR-01`, `NFR-16`), synthetic dataset provenance sign-off (`NFR-18`). | `NFR-01`, `NFR-10`, `NFR-16`, `NFR-18` | Zero WCAG AA violations; signed `SH-06` release gate checklist; complete end-to-end regression suite pass. |
 
-* **Prototype Cut Line:** Increments `0` through `4` constitute the core architectural prototype demonstrating end-to-end zero-knowledge import, human-verified normalization, flattened redaction, split-key sharing, and $\le 5.0\text{ s}$ revocation.
+* **Prototype Cut Line:** Increments `0` through `4` constitute the core architectural prototype demonstrating end-to-end zero-knowledge import, human-verified normalization, flattened redaction, split-key sharing, and $\le 5.0\text{ s}$ revocation. The running slice is narrower. It is one local Streamlit app. It does not include accounts, patient MFA, a recovery phrase, a Z4 worker, distributed leases, or FR-24 bundle refresh. See §5.0. The photo accuracy gate was not met and was not lowered (Appendix B.2).
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** What slice you built, and which increment exit tests you did not run.
+> - Why a vertical slice instead of finishing Increment 0 first?
+> - Which exit gate failed on purpose (photo accuracy), and what did you do instead of lowering the target?
+> - Evidence to cite: §5.0; Appendix B.2; `.github/workflows/tests.yml` (the harness is not a job).
 
 ### 8.2 AI-Assisted Development Boundaries & Verification Gates
 
 * **Permitted AI Coding Assistance:** Generating boilerplate UI components, JSON Schema validators, synthetic non-PHI laboratory report fixtures (`NFR-18`), and unit test scaffolding.
 * **Mandatory Human Implementation & Line-by-Line Review:** All cryptographic primitives (`CMP-01`, `CMP-05`), key zeroization routines, canonical AAD construction, bounded-lease revocation logic (`CMP-09`), and prohibited-intent filters (`CMP-14`) must be manually authored or line-by-line audited against Web Crypto and NIST SP 800-38D specifications before merge.
+
+The merged December pull requests also contain the extractor, the agent, sharing, and delivery. Merge commits on `main` for PRs #1–#10 are authored `Renee Raven`. Implementation commits on those PRs are authored `Cursor Agent`. Git does not record review notes. Three November commits are authored `Copilot` (2026-11-12). No git author is named Claude.
+
+| PR | Merged (ET) | What landed |
+| :--- | :--- | :--- |
+| [#1](https://github.com/renee127/LabTrail/pull/1) | 2026-12-01 22:28 | Second OCR pass |
+| [#2](https://github.com/renee127/LabTrail/pull/2) | 2026-12-01 23:18 | Reliability harness |
+| [#3](https://github.com/renee127/LabTrail/pull/3) | 2026-12-01 23:50 | Extraction agent |
+| [#4](https://github.com/renee127/LabTrail/pull/4) | 2026-12-02 13:53 | Edge-case set |
+| [#5](https://github.com/renee127/LabTrail/pull/5) | 2026-12-02 15:04 | Review all and confirm all labs |
+| [#6](https://github.com/renee127/LabTrail/pull/6) | 2026-12-02 16:51 | One edge-case load button |
+| [#7](https://github.com/renee127/LabTrail/pull/7) | 2026-12-02 17:26 | Confirm all reports |
+| [#8](https://github.com/renee127/LabTrail/pull/8) | 2026-12-02 18:02 | Link and code in one email or text |
+| [#9](https://github.com/renee127/LabTrail/pull/9) | 2026-12-02 18:51 | Vault open and the flaky share test |
+| [#10](https://github.com/renee127/LabTrail/pull/10) | 2026-12-03 09:57 | Evidence drafts only. No code |
+
+Times are `America/New_York` from `git log` author dates on the merge commits. CI is `.github/workflows/tests.yml` (`pytest` and `deploy-check`). The harness is not a CI job.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** How you used AI tools, what you personally checked, and what you rejected or narrowed. Lessons learned belong here, not in a generated restatement of the table.
+> - Which of these calls did you decide, and which did you only merge?
+> - Which cryptographic test convinced you the split key fails closed, and what agent output did you send back?
+> - Evidence to cite: the table above; Appendix B.1 (15 design rows, no December PRs); README Acknowledgments still names GitHub Copilot and Claude.
 
 ### 8.3 Traceability Matrices
 
@@ -975,7 +1289,7 @@ sequenceDiagram
 | **FR-19** | `CMP-02`, `CMP-05` | Flattened PNG Canvas Pipeline | Multi-analyte panel masking & OCR zero-leak test (Inc 3) |
 | **FR-20** | `CMP-02`, `CMP-05` | `region_available == false` Fallback | Missing-region page withholding & notice test (Inc 3) |
 | **FR-21** | `CMP-04`, `CMP-13` | `ConfirmedIdentity` / Fig. 5 | Name variation hold, one-time confirm & mismatch reject test (Inc 1) |
-| **FR-22** | `CMP-05`, `CMP-07`, `CMP-09` | `IF-05` + access code and recipient email; link and code may share one email or SMS | Reusable session code test, 5-attempt lockout test, and delivery test that the message carries the link and the code and no lab values (Inc 3) |
+| **FR-22** | `CMP-05`, `CMP-07`, `CMP-09`, `labtrail_delivery.deliver` | `open_share` (grant id, recipient share, email, access code). Link and code may share one email or SMS (`CL-41`). Outbox status `demo` when no provider is configured | `tests/test_labtrail_delivery.py`, `tests/test_labtrail_sharing.py` (Inc 3, PR #8) |
 | **FR-23** | `CMP-01`, `CMP-08` | 24-Word BIP-39 Recovery Flow | Offline mnemonic backup & fresh-browser `PMK` restore test (Inc 0) |
 | **FR-24** | `CMP-02`, `CMP-04`, `CMP-09`, `CMP-10` | Fig. 5 & Fig. 6 (`RETRACTED_BY_PATIENT`) | Post-share value retraction, bundle refresh & audit test (Inc 4) |
 
@@ -986,12 +1300,12 @@ sequenceDiagram
 | **NFR-01** | Blind `Z3` storage (`C-08`), zero-retention `Z4`, strict CSP | Release data-flow & disclosure inventory audit (Inc 6) |
 | **NFR-02** | Default-deny `CMP-09` policy, mandatory `expires_at <= 5 yr` | Out-of-scope, expired, and $> 5$-year grant rejection tests (Inc 3–4) |
 | **NFR-03** | Client-side AES-256-GCM (`CMP-01`), TLS 1.3 (`CMP-06`) | Ciphertext storage inspection & TLS configuration scan (Inc 0) |
-| **NFR-04** | `CMP-07` MFA, 15-min idle lock, per-session recipient 2FA | Auth session timeout & MFA bypass test suite (Inc 0, Inc 3) |
+| **NFR-04** | Recipient email and access code on every open (`FR-22`, `CL-41`). Patient MFA and the 15-minute lock are not in the prototype | `tests/test_labtrail_sharing.py` lock after five failures. No patient-MFA suite |
 | **NFR-05** | Mandatory `(report_id, page_number)` foreign key & resolver | Automated provenance resolver check over 100% of rendered values (Inc 2) |
 | **NFR-06** | Explicit state enums in domain model (Fig. 4 & Fig. 5) | State invariant & export/UI provenance badge tests (Inc 1–2) |
 | **NFR-07** | Structural isolation of `Z4` from UI; `CMP-09` write-path guard | Static code review of grant mutations & `FR-13` output checks (Inc 2, Inc 4) |
-| **NFR-08** | `CandidateExtractionResult` model metadata + `PENDING_REVIEW` gate | Audit verification of model version tags & acceptance events (Inc 1) |
-| **NFR-09** | `CMP-13`/`14` confidence threshold gate against labeled corpus | CI benchmark gate ($\ge 98\%$ PDF, $\ge 90\%$ image) (Inc 1) |
+| **NFR-08** | Engine name, engine version, and `prompt_hash` = SHA-256 of empty bytes. Not a generative prompt log | `labtrail_extraction.py`. Identifiers in §3.2 |
+| **NFR-09** | Local harness, not a CI job. Targets unchanged: ≥ 98% PDF, ≥ 90% scan or photo. Photo is 78% (21/27), FAIL | `scripts/benchmark_extraction.py`. `docs/benchmark_results.md` (2026-12-02, Tesseract 5.3.4). `.github/workflows/tests.yml` |
 | **NFR-10** | `CMP-04`/`05` text labels, explicit units/intervals, WCAG AA palette | Automated axe-core contrast scan & comprehension check (Inc 2, Inc 6) |
 | **NFR-11** | Ephemeral `Z4` sizing & client-side indexed timeline rendering | Load test: 6-page extract $\le 60\text{ s}$; 500-point timeline $\le 2.0\text{ s}$ (Inc 1–2) |
 | **NFR-12** | Atomic `Server_Share` deletion + authoritative/bounded lease ($< 5.0\text{ s}$) | Automated revocation latency benchmark from $t_{\text{ack}}$ to `403` (Inc 4) |
@@ -1017,7 +1331,27 @@ sequenceDiagram
 
 ---
 
-## Appendix A: Comprehensive Change Log (`CL-01` – `CL-41`)
+#### 8.3.4 Prototype modules (running code)
+
+The CMP column above is the planned component id. These files are what a grader can open.
+
+| Requirement | Prototype module | Tests |
+| :--- | :--- | :--- |
+| FR-01, FR-03 | `app.ingest`, `extract_document_ocr_line_candidates`, second pass `_recover_uncovered_lines`, `run_extraction_agent` | `tests/test_labtrail_extraction.py`, `tests/test_labtrail_agent.py`, `tests/test_text_layer_and_metadata.py`, `scripts/benchmark_extraction.py` |
+| FR-08, FR-09 | `run_extraction_agent` forces review. `accept_candidate`. Bulk confirm in `app.py` after a checkbox | `tests/test_batch_review.py`, `tests/test_bulk_confirm.py`, `test_agent_never_accepts_even_when_a_tool_marks_a_row_accepted` |
+| FR-13 | `find_interpretive_language` | `tests/test_labtrail_workflow.py`, `tests/test_app_smoke.py` |
+| FR-19, FR-20 | `redact_source_page` | `tests/test_labtrail_redaction.py` |
+| FR-22 | `labtrail_delivery.deliver`, `open_share`. Outbox status `demo` | `tests/test_labtrail_delivery.py`, `tests/test_labtrail_sharing.py` |
+| FR-23 | `labtrail_vault.py`. No recovery phrase | `tests/test_labtrail_vault.py`, `tests/test_vault_open_ui.py` |
+| NFR-09 | `labtrail_reliability.py`. Not a CI job | `tests/test_labtrail_reliability.py`. Numbers in Appendix B.2 |
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** How a reader gets from a requirement id to a file, if you want that sentence in your own words. The table is the fact list.
+> - Will you add a prototype column on the matrices above, or leave §8.3.4 as the index?
+> - Which row is wrong if someone follows it into CI?
+> - Evidence to cite: `.github/workflows/tests.yml` does not run `scripts/benchmark_extraction.py`. NFR-09 in §8.3.2 no longer says it does.
+
+## Appendix A: Comprehensive Change Log (`CL-01` – `CL-42`)
 
 ### Part A — Assignment 1 Baseline Refinements (`CL-01` – `CL-15`)
 
@@ -1030,7 +1364,7 @@ sequenceDiagram
 * **CL-07:** Added `FR-05` three-outcome deterministic unit conversion rule, segregating unconvertible values below the chart (`FR-12`) rather than plotting incomparable points.
 * **CL-08:** Added `FR-07` cross-laboratory comparability discontinuity marking across timelines, prints, and recipient views.
 * **CL-09:** Resolved `OQ-01` via `FR-21` one-time per-laboratory identity confirmation without automatic identity merging.
-* **CL-10:** Added `FR-22` out-of-band second-factor recipient verification to bind `FR-16` access logs to verified recipient identities.
+* **CL-10:** Added `FR-22` recipient verification to bind `FR-16` access logs to verified recipient identities. Historical wording said “out-of-band second-factor.” Superseded for the channel rule by CL-41: the code need not travel on a separate channel.
 * **CL-11:** Introduced `C-08` zero-knowledge custody model resolving tension between patient ownership and server-mediated revocation (`FR-15`).
 * **CL-12:** Added `R-09` (redaction text-layer leakage) and `R-10` (post-retrieval retention after revocation) to the risk register.
 * **CL-13:** Added `NFR-09` quantitative extraction accuracy thresholds ($\ge 98\%$ PDF, $\ge 90\%$ image) as release gates.
@@ -1045,7 +1379,7 @@ sequenceDiagram
 * **CL-19:** Resolved `OQ-03` via `FR-24`, defining `RETRACTED_BY_PATIENT` lifecycle state, active bundle regeneration, and immutable audit retention.
 * **CL-20:** Resolved `OQ-09` by specifying single-page `Z1-R` browser decryption (`CMP-05`) using Web Crypto APIs with zero plugin/account requirements.
 * **CL-21:** Updated `NFR-02` maximum grant duration from 12 months to **5 years (60 months)** to accommodate long-term chronic care continuity while preserving mandatory expiry.
-* **CL-22:** Updated `FR-22` from single-use credentials to **reusable grant credentials** across active grant validity while enforcing per-session out-of-band second-factor verification and 5-attempt lockout.
+* **CL-22:** Updated `FR-22` from single-use credentials to **reusable grant credentials** across active grant validity, with the email and access code required on every open and a 5-attempt lockout. Historical wording said “per-session out-of-band second-factor.” Superseded for the channel rule by CL-41.
 * **CL-23:** Decomposed architecture into 14 explicit components (`CMP-01` through `CMP-14`) mapped across `Z1`–`Z4`.
 * **CL-24:** Specified five formal interface contracts (`IF-01` through `IF-05`) governing upload, ephemeral extraction, candidate delivery, grant registration, and recipient key retrieval.
 * **CL-25:** Authored formal JSON Schema for `CandidateExtractionResult` (`Section 7.3.1`) enforcing coordinate normalization and confidence metadata.
@@ -1072,11 +1406,29 @@ sequenceDiagram
 
 * **CL-41:** Revised `FR-22` so the 6-digit access code no longer has to travel on a separate out-of-band channel. The patient may send the share link and the code together by email or SMS. Security still rests on the link, the code, and a check of the recipient email address, plus the 5-attempt lockout, expiry, and revocation. Tradeoff: anyone who can read that inbox or phone holds both pieces. The code remains outside the URL.
 
+### Part E — Prototype facts (`CL-42`)
+
+* **CL-42 (2026-12-06):** Recorded the running prototype against this design. Course line set to CEN 4010. Extraction in the app is the PDF text layer, Tesseract, a second OCR pass, deterministic parsers, and `run_extraction_agent` inside the Streamlit process. There is no language model and no separate Z4 worker. Appendix B.2 now holds the 2026-12-02 benchmark and edge-case tables. Figure 3a is the in-process path. Figure 5 adds **Confirm all reports** and **Review all and confirm all labs**, each after an acknowledgement. The component table and §8.3.4 name the second OCR pass, the extraction agent, the benchmark harness, the email/SMS adapters, and the demo Outbox. Wording that still required an out-of-band code (CL-10, CL-22, IF-05, Figure 6, Figure 7, Increment 3, exception rows 29–30, the NFR-04 trace row, R-10) is aligned with CL-41. OQ-09, §7.5.4, and DR-03 state the prototype link (`?share=` and `k`) and the Outbox. §5.0 is the planned-versus-built table. Narrative sections are marked `TODO-STUDENT` for the author. This entry does not replace those sections.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** The one sentence you want a grader to remember about sending the code with the link, in your own words. CL-41 already states the tradeoff. Rewrite it if that sentence is not yours.
+> - Will you leave CL-10 and CL-22 as historical lines marked superseded, which is how they stand now?
+> - Did you check the sequence diagram and OQ-09 yourself, or only the FR-22 row?
+> - Evidence to cite: CL-41; CL-42; Figure 7 Outbox alternative; `labtrail_delivery.py`.
+
 ---
 
 ## Appendix B: Record of AI Assistance & Remaining Limitations
 
 ### B.1 Record of AI Assistance
+
+Rows 01–15 are the design-phase record. They do not list PRs #1–#10. Row 07 says a zero-retention Z4 worker resolves OQ-07. That worker was not built (§5.0, OQ-07).
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Add rows only for help you can personally describe. The right-hand column has to be your verification. Do not paste a restatement of the pull request.
+> - What did the agent draft, and what did you change?
+> - What test or screen convinced you the row was right?
+> - Evidence to cite: §8.2 PR table; row 07 above; suggested topics you can confirm from your own review: local OCR instead of Z4 (PRs #1 and #3), keeping a FAIL (PR #2), edge cases without retuning the parser (PR #4), bulk confirm (PRs #5 and #7), Outbox (PR #8), vault form and the `104` test (PR #9).
 
 | # | Design / Engineering Area | AI Contribution | Author Verification & Architectural Decisions |
 | :--- | :--- | :--- | :--- |
@@ -1096,9 +1448,88 @@ sequenceDiagram
 | 14 | **Mermaid Architecture & State Diagrams** | Generated Mermaid syntax for Figures 1 through 7. | Audited all 7 diagrams against component IDs (`CMP-01`–`14`), interfaces (`IF-01`–`05`), and state invariants (`FR-08`, `FR-15`, `FR-24`). |
 | 15 | **Implementation Plan & Traceability** | Drafted 7-increment build plan and FR/NFR/Stakeholder matrices. | Verified 100% bidirectional traceability across `FR-01`–`FR-24`, `NFR-01`–`NFR-20`, and `SH-01`–`SH-06`, and defined prototype cut line (`Inc 0`–`4`). |
 
-### B.2 Remaining Limitations & Next Steps
+### B.2 Status, measured results, and open limits
 
-1. **Prototype Execution & Load Validation:** The 7-increment plan (`Section 8.1`) and latency targets (`NFR-11` extraction $\le 60\text{ s}$, timeline render $\le 2.0\text{ s}$; `NFR-12` revocation $\le 5.0\text{ s}$) are specified at the architectural design level and await empirical benchmarking in Increments 1–4.
-2. **Labeled Synthetic Evaluation Benchmark (`OQ-06`):** Quantitative extraction accuracy gates (`NFR-09`: $\ge 98\%$ machine PDF, $\ge 90\%$ scanned/photographed reports) require assembling and validating a representative multi-layout synthetic corpus (`NFR-18`).
-3. **Clinician Usability Validation (`A-02`):** While `CMP-05` delivers provenance, comparability markers, and flattened redacted pages, timed comprehension testing with practicing clinicians remains scheduled prior to Increment 6 release sign-off.
-4. **Deferred Portal Integration (`OQ-02`):** Automated HL7 FHIR / SMART-on-FHIR portal import remains deliberately excluded from v1 (`C-05`) and will require a dedicated reuse and security evaluation prior to future adoption.
+The prototype exists. Requirement status is in `docs/implementation.md` §6: **14 Built, 10 Partial, none marked Not built** (list in §3.1). This section replaces the earlier statements that the benchmark corpus and the prototype were still waiting to be built.
+
+**Accuracy (measured).** Source: `docs/benchmark_results.md`, generated 2026-12-02 by `scripts/benchmark_extraction.py`, Tesseract 5.3.4. The scored call is `labtrail_agent.run_extraction_agent`. Row exact means value, unit, and reference range match `samples/ground_truth.json`. Design targets: native PDF ≥ 98%, scans and photos ≥ 90% (NFR-09). **4 passed, 1 failed.** The command exits 0 when native-PDF row exact and same-bytes repeatability hold. `--strict` also fails the process on the photo miss. This edit did not re-run the harness. Tesseract was not installed in the environment that wrote CL-42.
+
+| Condition | Rows | Row exact | Repeatability | Perturbation agreement | Extra rows | Metadata | Verdict |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- |
+| `pdf` Native PDF, 4-column | 9 | 100% (9/9) | 100% (9/9) | n/a | 0 | 100% | PASS |
+| `pdf-flagged` Native PDF, flag column | 9 | 100% (9/9) | 100% (9/9) | n/a | 0 | 100% | PASS |
+| `scan` Simulated scan | 27 | 96% (26/27) | 100% (27/27) | 93% (25/27) | 0 | 100% | PASS |
+| `scan-flagged` Simulated scan, flag column | 27 | 100% (27/27) | 100% (27/27) | 100% (27/27) | 0 | 100% | PASS |
+| `photo` Simulated phone photo | 27 | 78% (21/27) | 100% (25/25) | 59% (16/27) | 3 | 81% | FAIL |
+
+Agent activity on the first extraction of each rendered file:
+
+| Condition | Documents | Retry attempts | Rows revised | Rows flagged | Stop reasons |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| `pdf` | 3 | 0 | 0 | 0 | checks_passed 3 |
+| `pdf-flagged` | 3 | 0 | 0 | 0 | checks_passed 3 |
+| `scan` | 9 | 2 | 2 | 3 | checks_passed 9 |
+| `photo` | 9 | 18 | 17 | 26 | checks_passed 7, no_further_tools 2 |
+| `scan-flagged` | 9 | 5 | 5 | 6 | checks_passed 9 |
+
+Before the agent, same Tesseract 5.3.4 build (README Agentic Workflow and `docs/agent_traces/README.md`): scan 89% (24/27), flagged scan 81% (22/27), photo 26% (7/27), both native PDFs 100%.
+
+Current misses (`docs/benchmark_results.md`):
+
+* `scan/st/seed3`: LDL Cholesterol expected 3.1, got 31 (parses, so the agent keeps it)
+* `photo/harbor/seed2`: LDL not a result row; OCR `LDL. Cholesterol`
+* `photo/harbor/seed3`: Glucose not a result row; OCR `Glucose to4 ma/dt. 70-99`
+* `photo/st/seed2`: LDL not a result row; OCR `LDL. Cholesterol`
+* `photo/st/seed3`: LDL expected 3.1, got 3.4
+* `photo/coastal/seed2`: LDL not a result row; OCR `LDL. Cholesterot`
+* `photo/coastal/seed3`: Hemoglobin A1c not a result row; OCR `Hemoglobin Atc a4 mmol/mol 20-38`
+
+`docs/benchmark_baseline.md` (2026-11-12, Tesseract 5.5.4) is an earlier run: flagged PDF 11%, scan 74%, photo 0%, flagged scan 11%, including a 3.1 → 9.1 miss. It is not the current score.
+
+**Edge cases (measured, not a pass/fail gate).** Source: `docs/edge_case_results.md`, same date and Tesseract build, `scripts/benchmark_edge_cases.py`. Exact means analyte, value, unit, reference range, and flag. **20 read correctly, 12 partial, 1 fails.** 33 files, 30 cases. The parser was not changed to make a case pass. The one fail is `edge_qualitative.pdf` (word results; the parser accepts a numeric value only).
+
+| Case | File | Rows | Exact | Missed | Extra | Metadata | Verdict |
+| :--- | :--- | ---: | ---: | ---: | ---: | :--- | :--- |
+| Flag column | `edge_flags_columns.pdf` | 5 | 5 | 0 | 0 | match | read correctly |
+| Flag column after the range | `edge_flags_trailing.pdf` | 5 | 0 | 0 | 0 | match | partial |
+| No flag column | `edge_no_flags.pdf` | 3 | 3 | 0 | 0 | match | read correctly |
+| Reference range formats | `edge_reference_formats.pdf` | 9 | 7 | 0 | 0 | match | partial |
+| Qualitative results | `edge_qualitative.pdf` | 6 | 0 | 6 | 0 | match | fails |
+| Less-than / greater-than values | `edge_inequalities.pdf` | 4 | 4 | 0 | 0 | match | read correctly |
+| Units, Pine Station | `edge_units_pine.pdf` | 4 | 4 | 0 | 0 | match | read correctly |
+| Units, Cedar Bench | `edge_units_cedar.pdf` | 4 | 3 | 1 | 0 | match | partial |
+| Aliases, North Ferry | `edge_aliases_north.pdf` | 5 | 5 | 0 | 0 | match | read correctly |
+| Aliases, South Ferry | `edge_aliases_south.pdf` | 5 | 5 | 0 | 0 | match | read correctly |
+| Table continued on page 2 | `edge_multipage.pdf` | 8 | 8 | 0 | 0 | match | read correctly |
+| Two columns on one baseline | `edge_two_column.pdf` | 6 | 3 | 3 | 0 | match | partial |
+| Wrapped rows | `edge_wrapped.pdf` | 3 | 1 | 1 | 0 | match | partial |
+| Repeated glucose row | `edge_duplicate_repeat.pdf` | 2 | 2 | 0 | 0 | match | read correctly |
+| Tests not in the catalog | `edge_unknown_tests.pdf` | 3 | 3 | 0 | 0 | match | read correctly |
+| Amended copy | `edge_amended.pdf` | 1 | 1 | 0 | 1 | match | partial |
+| Long result list | `edge_long_panel.pdf` | 28 | 28 | 0 | 0 | match | read correctly |
+| Page with no results | `edge_empty_page.pdf` | 0 | 0 | 0 | 0 | match | read correctly |
+| Superscripts and Greek letters | `edge_special_units.pdf` | 7 | 4 | 2 | 0 | match | partial |
+| ISO collection date | `edge_date_iso.pdf` | 1 | 1 | 0 | 0 | match | read correctly |
+| Month-name collection date | `edge_date_month_name.pdf` | 1 | 1 | 0 | 0 | match | read correctly |
+| Day-month-year collection date | `edge_date_dmy.pdf` | 1 | 1 | 0 | 0 | match | read correctly |
+| Ambiguous numeric date | `edge_date_ambiguous.pdf` | 1 | 1 | 0 | 0 | gap | partial |
+| No collection date | `edge_date_missing.pdf` | 1 | 1 | 0 | 0 | match | read correctly |
+| Formal header labels | `edge_header_formal.pdf` | 1 | 1 | 0 | 0 | gap | partial |
+| Name under a different label | `edge_header_specimen_for.pdf` | 1 | 1 | 0 | 0 | gap | partial |
+| Native text plus a scanned page | `edge_mixed_native_scan.pdf` | 8 | 8 | 0 | 0 | match | read correctly |
+| Scanned continuation alone | `edge_mixed_scan_page.jpg` | 4 | 4 | 0 | 0 | match | read correctly |
+| Phone-photo style page | `edge_phone_photo.jpg` | 4 | 2 | 2 | 1 | match | partial |
+| Phone-photo style page | `edge_phone_photo.pdf` | 4 | 1 | 2 | 2 | gap | partial |
+| Noisy flatbed scan | `edge_flatbed_scan.jpg` | 4 | 4 | 0 | 0 | match | read correctly |
+| Pen-style margin note | `edge_handwritten_margin.pdf` | 3 | 3 | 0 | 0 | match | read correctly |
+| Pen-style margin note | `edge_handwritten_margin.png` | 3 | 3 | 0 | 0 | match | read correctly |
+
+**Not measured.** NFR-11 (extract ≤ 60 s, timeline ≤ 2.0 s at 500 points) and NFR-12 (distributed revoke ≤ 5.0 s) have no results file in `docs/`. Local revoke is immediate. No clinician timed-test notes are in the repo. Portal import is still out of scope (`C-05`).
+
+**Other limits that are true of this tree.** Second-pass leftovers (ink that still yields no line is not masked; patient page confirmation is the safeguard; recovery floor 70). Parsed digit swaps are kept. Ratio rows such as `LDL / HDL 1.65` are not parsed as results. No recovery phrase. No printable summary (FR-17). The link key is a query parameter, not a fragment. The Outbox is used when no provider is configured. An already-sent share is not rebuilt after a retraction (FR-24). Barcodes and QR codes are not masked. Pytest totals in older writeups (305, 382) were not re-run for CL-42. This tree has 201 `def test_` functions in 18 files, 26 of them parametrized.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Conclusion, in your own words: what is done, what missed its number, what you will not build for this course, and what you learned.
+> - What will you say about the photo row next to the 90% target?
+> - Which limit is acceptable because a person still reviews the crop?
+> - Evidence to cite: the tables above; `docs/benchmark_results.md`; `docs/edge_case_results.md`; `docs/implementation.md` §6 and §8. Do not cite `docs/benchmark_baseline.md` as the current run.

@@ -62,6 +62,7 @@
     <li>
       <a href="#usage">Usage</a>
       <ul>
+        <li><a href="#demo-path-for-graders">Demo path for graders</a></li>
         <li><a href="#synthetic-edge-cases">Synthetic edge cases</a></li>
       </ul>
     </li>
@@ -69,6 +70,8 @@
     <li><a href="#validation">Validation</a></li>
     <li><a href="#reliability-and-testing">Reliability and Testing</a></li>
     <li><a href="#agentic-workflow">Agentic Workflow</a></li>
+    <li><a href="#where-to-see-the-ai-features">Where to see the AI features</a></li>
+    <li><a href="#ai-assisted-development-record">AI-assisted development record</a></li>
     <li><a href="#project-structure">Project Structure</a></li>
     <li><a href="#roadmap">Roadmap</a></li>
     <li><a href="#limitations">Limitations</a></li>
@@ -350,48 +353,39 @@ https://github.com/user-attachments/assets/aaee10de-607d-4196-93d9-17bcaa1f2155
 
 
 
+### Demo path for graders
+
 A full pass takes about five minutes using the three built-in synthetic reports from three
-fictional labs.
+fictional labs. Sidebar **Step**: Upload, Review, Timeline, Share. Local URL after
+`streamlit run app.py` is `http://localhost:8501`.
 
-1. **Upload.** Click **Load 3 synthetic sample reports**. Choose whether to confirm each
-   printed name individually or confirm that all the labs belong to you. For each report,
-   check the lab and collection date, then click **Confirm report**. Or review every report
-   and use **Confirm all reports** at the top of the list. Check the box once you have
-   reviewed each laboratory and collection date (and the printed name, if you are confirming
-   names one by one), then confirm. The values saved are the values in the fields now. A
-   report the **Confirm report** button would refuse stays unconfirmed, with the reason
-   listed. Reports already confirmed stay confirmed. Nothing enters the record until you
-   confirm the report and review each row.
-2. **Review.** Each result is shown beside its source crop. Accept or reject a row on its
-   own (try correcting one value first), or scroll to **Review all and confirm all labs**.
-   That section counts rows still waiting, rows you edited, rows with confidence under 80%,
-   unmapped analytes, and rows already rejected. Open the list to see every waiting row
-   with its edited values and source page. Check the box once you have looked at each row
-   and its source image, then confirm. Rejected rows stay rejected. A row the Accept
-   button would refuse stays waiting, with the reason listed. Reject the remaining header
-   lines in bulk. Name and date lines were already rejected for you; open that list to see
-   them or restore one. Optionally confirm each page is complete so it can be shared as a
-   masked image.
-3. **Timeline.** Choose *Glucose*: the hospital's 6.3 mmol/L is converted and plotted with
-   the other labs' mg/dL values, and rows show ⚠ where the lab, unit, or reference range
-   changed. Choose *Hemoglobin A1c*: the 44 mmol/mol value is listed below the chart because
-   no simple conversion exists. Click **Source** on any row to see where a value came from.
-4. **Share.** Keep *Glucose* selected and click **Prepare share** to see the masked pages
-   and the structured JSON.
-5. **Send.** Tick the consent box and click **Send now**. The page shows the link
-   and the access code, and says they can be sent together. Click **Email the link
-   and code**, read the preview, and click **Confirm and send**. With no email
-   provider configured, the message appears in the **Outbox** and is not actually
-   sent. Open the link in a new browser tab and sign in as the clinician:
+1. **Upload.** Header **1 · Upload and confirm reports**. Click **Load 3 synthetic sample reports** (Harbor Reference Laboratory, 2026-02-10; St. Brigid Hospital Laboratory, 2026-05-18; Coastal Specialty Clinic Lab, 2026-09-03). Patient name on all three: Jordan Sample.
+2. **Names.** Choose **Confirm the name associated with each individual lab** or **Confirm all labs belong to me**.
+3. **Confirm reports.** Check the laboratory and collection date (and the printed name if that mode is on). Click **Confirm report**, or check the acknowledgement at the top and click **Confirm all reports**. An empty laboratory or empty collection date stays unconfirmed, with the reason. This page does not accept result rows.
+4. **Review.** Sidebar **Review**. Header **2 · Review extracted results**. Each row sits by a crop. Accept, correct, or reject one row, or open **Review all and confirm all labs**, read the counts, check the box, and confirm. A row Accept would refuse stays waiting. Rejected rows stay rejected. Identification lines are already rejected; **Restore** puts one back. **Confirm page is complete** is required before a masked page can be shared.
+5. **Timeline.** Sidebar **Timeline**. Header **3 · Timeline**. Choose Glucose: St. Brigid's 6.3 mmol/L is the converted point; the chart is mg/dL with the other labs. Markers appear when the lab, unit, or reference range changes. Choose Hemoglobin A1c: the 44 mmol/mol value is listed, not plotted. **Source** opens the crop.
+6. **Share.** Sidebar **Share**. Header **4 · Share with a clinician**. Keep Glucose. Click **Prepare share**. Check **I understand what sharing and revoking can and cannot do**. Click **Send now**. The page shows the link and the 6-digit code.
+7. **Outbox.** Click **Email the link and code**. Read the recipient and the preview. Click **Confirm and send**. With no secrets, the warning is `Outbox — not actually sent. No provider is configured, so LabTrail kept the message on this screen.` **Text the link and code** is the same pattern. The mailto line **Or open this in your email app (not sent by LabTrail)** is not sent by LabTrail.
+8. **Recipient.** The link shape is `{base}/?share={grant_id}&k={base64url}`. Open it in a new tab. Email `clinician@example.org` (the default on the patient share form). Access code: the 6 digits from step 6. Click **Open**.
+9. **Revoke.** On the patient tab, click **Revoke**. Refresh the recipient tab. Expected error: `The patient's access for this link has ended (revoked or expired).`
+10. **Record file.** Sidebar **🔒 Save or open your record**. Passphrase at least 10 characters. **Encrypt record**, then **Download encrypted record** (`labtrail-record.vault`). Later: upload the file, type the passphrase, **Open record**. The sidebar counts reports, accepted results, and notes. A wrong passphrase and a damaged file use different messages.
 
-   | Field | Value |
-   | :--- | :--- |
-   | Email | `clinician@example.org` |
-   | Access code | the 6-digit code shown after sending |
+Commands, from the repo root:
 
-   Back in the patient tab, **Revoke** the share and refresh the clinician tab.
-6. **Save.** In the sidebar, open **🔒 Save or open your record**, enter a passphrase of at
-   least 10 characters, encrypt, and download. Reopen it later with the same passphrase.
+```sh
+python3 -m pytest -q
+python3 scripts/benchmark_extraction.py
+python3 scripts/benchmark_extraction.py --strict
+python3 scripts/benchmark_edge_cases.py
+```
+
+`pytest` exit 0 is the suite. Benchmark exit 0 means native-PDF gates and repeatability held, not that every condition passed. `--strict` exits 1 because the photo condition misses 90%. Edge-case scores are not a pass/fail gate. The edge-case button is **Load synthetic lab result edge cases** on the Upload page (33 files). A second click does not duplicate files.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Which path you will show live, and what the grader should notice when something is wrong. Confirm the embedded video still matches this UI.
+> - If the video is older than PRs #5–#9, what will you re-record (bulk confirm, the Outbox, the vault form)?
+> - What should the grader notice on the photo or qualitative report so the demo is not only the happy path?
+> - Evidence to cite: the steps above; `docs/benchmark_results.md` photo row 78% (21/27) FAIL; `docs/edge_case_results.md` qualitative fail; video asset `aaee10de-607d-4196-93d9-17bcaa1f2155` (not played for this edit).
 
 ### Synthetic edge cases
 
@@ -540,9 +534,9 @@ What one run measures, on the three synthetic labs:
 | Same-bytes repeatability | A second extraction of the identical file matches the first on every extracted result row. Required at 100%. |
 | Perturbation agreement | Ground-truth analytes match across the three simulated scan or photo seeds. Two identical misses count as agreement, so this is not a second accuracy score. |
 
-Current run, Tesseract 5.3.4, 2026-12-02. An earlier writeup used Tesseract 5.5.4
-(2026-11-13) and recorded plain scans at 96% and photos at 44%. That was a different
-OCR build. The table below is this run:
+Current run, Tesseract 5.3.4, 2026-12-02. `docs/benchmark_baseline.md` (2026-11-12,
+Tesseract 5.5.4) is an earlier run: flagged PDF 11%, scan 74%, photo 0%, flagged scan
+11%. It is not this table.
 
 | Condition | Design target | Row exact | Repeatability | Perturbation agreement | Verdict |
 | :--- | ---: | ---: | ---: | ---: | :--- |
@@ -630,6 +624,67 @@ parsed (`3.1` read as `3.4`). The full after-run report is
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+<!-- WHERE -->
+## Where to see the AI features
+
+Two course features are in the running app. Retrieval (RAG) and fine-tuning are not. There is no language model in the extract path.
+
+| Feature | Status | Where to look | Command or test |
+| :--- | :--- | :--- | :--- |
+| Reliability / Testing | Built. Photo condition stays **FAIL**. Not a CI job. | [Reliability and Testing](#reliability-and-testing). Review caption: method plus value, unit, analyte, and region confidence. Methods: `PDF text layer`, `OCR`, `OCR, second pass`, `OCR, row retry`. A region under 80% is called out. The same 0.80 floor withholds a page from a share. | `python3 scripts/benchmark_extraction.py`. Results: `docs/benchmark_results.md` (2026-12-02, Tesseract 5.3.4). |
+| Agentic workflow | Built. Plan, check, retry. 12 steps, 20 s. Never accepts a row. | [Agentic Workflow](#agentic-workflow). Review expander **How this report was read**. | Same benchmark. The scored call is `labtrail_agent.run_extraction_agent`. Traces: `docs/agent_traces/`. |
+| Second OCR pass | Built. Part of extraction, not a third feature. Raster only. Floor 70. | Method label `OCR, second pass` when that pass produced the line. | `tests/test_labtrail_extraction.py`. PR #1. |
+| RAG | Not used. | Nowhere in the UI. | No retrieval index, no embedding store, no prompt on the extract path. `prompt_hash` is SHA-256 of empty bytes. |
+| Fine-tuned model | Not used. | Nowhere in the UI. | Engines are Tesseract 5 and PDFium. Model card §1 prohibits training or fine-tuning on patient data. |
+| Edge-case measurement | Built. Not an AI feature and not a pass/fail gate. | Upload: **Load synthetic lab result edge cases**. | `python3 scripts/benchmark_edge_cases.py`. 20 read correctly, 12 partial, 1 fails. |
+| Email / SMS | Built, with a demo Outbox. Not an AI feature. | Share page after **Send now**. | `labtrail_delivery.py`. Secrets in `.streamlit/secrets.toml` (gitignored) or the same environment names. |
+
+Current verdicts, from `docs/benchmark_results.md`:
+
+| Condition | Design target | Row exact | Same-bytes repeatability | Perturbation agreement | Verdict |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| Native PDF | ≥ 98% | 100% (9/9) | 100% (9/9) | n/a | PASS |
+| Native PDF, H/L flag column | ≥ 98% | 100% (9/9) | 100% (9/9) | n/a | PASS |
+| Simulated scan | ≥ 90% | 96% (26/27) | 100% (27/27) | 93% (25/27) | PASS |
+| Simulated scan, flag column | ≥ 90% | 100% (27/27) | 100% (27/27) | 100% (27/27) | PASS |
+| Simulated phone photo | ≥ 90% | 78% (21/27) | 100% (25/25) | 59% (16/27) | FAIL |
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** Why RAG and fine-tuning were left out, in your own words. The table only says they are not in the build.
+> - Which project rule made a language model the wrong tool for reading a lab value?
+> - What would you have had to validate before a retrieved paragraph or a fine-tuned model could sit next to a result?
+> - Evidence to cite: FR-13 and C-02 (no interpretation); NFR-01 and model card §1 (no training on patient data); NFR-18 (synthetic data only); `labtrail_agent.py` (local tools, no network call). The labeled sets in the repo are synthetic.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- AI RECORD -->
+## AI-assisted development record
+
+Ten pull requests merged to `main`. Merge commits are authored Renee Raven. Implementation commits on PRs #1–#10 are authored Cursor Agent. CI is `.github/workflows/tests.yml` (`pytest` and `deploy-check`). The OCR harness is not a CI job.
+
+| PR | Merged (ET) | Title |
+| ---: | :--- | :--- |
+| [#1](https://github.com/renee127/LabTrail/pull/1) | 2026-12-01 22:28 | Second OCR pass |
+| [#2](https://github.com/renee127/LabTrail/pull/2) | 2026-12-01 23:18 | Reliability harness |
+| [#3](https://github.com/renee127/LabTrail/pull/3) | 2026-12-01 23:50 | Extraction agent |
+| [#4](https://github.com/renee127/LabTrail/pull/4) | 2026-12-02 13:53 | Synthetic edge cases |
+| [#5](https://github.com/renee127/LabTrail/pull/5) | 2026-12-02 15:04 | Review all and confirm all labs |
+| [#6](https://github.com/renee127/LabTrail/pull/6) | 2026-12-02 16:51 | One edge-case load button |
+| [#7](https://github.com/renee127/LabTrail/pull/7) | 2026-12-02 17:26 | Confirm all reports |
+| [#8](https://github.com/renee127/LabTrail/pull/8) | 2026-12-02 18:02 | Link and code in one email or text |
+| [#9](https://github.com/renee127/LabTrail/pull/9) | 2026-12-02 18:51 | Vault open and the flaky share test |
+| [#10](https://github.com/renee127/LabTrail/pull/10) | 2026-12-03 09:57 | Evidence drafts only |
+
+Times are `America/New_York` from the merge-commit author dates. Appendix B.1 of the design report has 15 design-phase rows and does not list these pull requests.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** How you used coding agents, what you checked before merging, and what you rejected or narrowed.
+> - Which of these calls did you decide, and which did you only merge?
+> - What did you check (a test run, a click-through, a number you did not believe)?
+> - Evidence to cite: the table above; three November commits authored Copilot (2026-11-12); design-report §8.2 and Appendix B.1. Keep the name Claude in Acknowledgments only if you can say what Claude wrote. Git does not show that author.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 <!-- PROJECT STRUCTURE -->
 ## Project Structure
 
@@ -675,6 +730,13 @@ LabTrail/
 - [ ] Hosted deployment with the link key in the URL fragment
 - [ ] Printable recipient summary; refresh sent shares after a retraction
 - [ ] LOINC-aligned test codes
+- [ ] Fax to a provider, behind the same `deliver()` choice as email and SMS, with a test mode that shows the message and does not dial. Not built. A fax that has already left cannot be revoked or expired; revoke destroys only the server half of a link that has not yet been used. Figure 1 of the design report mentions fax only as a channel labs use today.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** What you would build next, and what must stay true if you add it. The list above is the unchecked roadmap plus one fax idea that is not in the code.
+> - Which roadmap item would you build next, and what evidence would you want before calling it done?
+> - If you mention fax, how would a test mode show the message without dialing, and what would you tell the patient about a fax that cannot be revoked?
+> - Evidence to cite: the unchecked items above; `labtrail_delivery.deliver` (SMTP, Resend, SendGrid, Twilio, or status `demo`); `ShareServer.revoke`; FR-13 and the rule that the agent never accepts a row.
 
 See the [open issues](https://github.com/renee127/LabTrail/issues) for proposed features and
 known problems.
@@ -707,15 +769,27 @@ known problems.
   scans are 96% row exact (26/27) and flagged scans are 100% (27/27). Phone photos are
   78% (21/27), up from 26% (7/27) without the agent, and still under the 90% target.
   The agent does not replace a value that already parses, so `3.1` read as `31` or `3.4`
-  is left for review. An earlier run on Tesseract 5.5.4, before this agent, scored scans
-  at 96% and photos at 44%.
-  Neither photo result meets the target. Same-file repeatability on 5.3.4 was 100%.
+  is left for review. `docs/benchmark_baseline.md` (2026-11-12, Tesseract 5.5.4) is an
+  earlier run: scan 74%, photo 0%, flagged PDF 11%, flagged scan 11%. It is not this score.
+  Same-file repeatability on 5.3.4 was 100%.
 * **Barcodes and QR codes** are images, not text, and are never masked.
 * **Synthetic data only.** The three-report benchmark uses one font and simulated scans.
   A separate edge-case set (flags, qualitative results, wrapped and two-column layouts,
   scans, and a phone-style photo) is scored in
-  [docs/edge_case_results.md](docs/edge_case_results.md). Partial reads and misses there
-  are expected.
+  [docs/edge_case_results.md](docs/edge_case_results.md): 20 read correctly, 12 partial,
+  1 fails (`edge_qualitative.pdf`). Partial reads and misses there are expected.
+* **Not in this prototype.** No recovery phrase (a lost passphrase cannot be reset).
+  No printable recipient summary. A retracted value leaves the timeline and new shares;
+  an already-sent share is not rebuilt. Ratio rows such as `LDL / HDL 1.65` are not
+  parsed as results. The agent budget is 12 steps and 20 seconds per document.
+  Unit spelling changes only on a unique lexicon near-match. Text-layer characters
+  are not rewritten.
+
+<!-- TODO-STUDENT -->
+> ✍️ **YOUR WORDS NEEDED:** What a grader should not trust this prototype to do, in your own words, including any limit from your own trials that is not in these files.
+> - Which limit matters most for a patient, and which matters most for the accuracy claim?
+> - The scan can read 3.1 as 31 and still look like a number. What should the reader conclude about automatic acceptance?
+> - Evidence to cite: this section; `docs/benchmark_results.md`; `docs/edge_case_results.md`; `docs/implementation.md` FR-17, FR-23, and FR-24.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -757,7 +831,7 @@ Project link: [https://github.com/renee127/LabTrail](https://github.com/renee127
 * [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) and [PDFium](https://pdfium.googlesource.com/pdfium/) via [pypdfium2](https://github.com/pypdfium2-team/pypdfium2)
 * [Shields.io](https://shields.io) for badges
 * README structure inspired by [Best-README-Template](https://github.com/othneildrew/Best-README-Template) and [awesome-readme](https://github.com/matiassingers/awesome-readme)
-* Developed with AI assistance (GitHub Copilot and Claude); see Appendix B of the
+* Developed with AI assistance. Git authors: three November commits by Copilot; December implementation commits by Cursor Agent; merge commits by Renee Raven. The name Claude is not a git author in this repository. See the [AI-assisted development record](#ai-assisted-development-record) and Appendix B of the
   [solution design report](docs/labtrail_solution_design_report_a2_updated.md)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -767,7 +841,7 @@ Project link: [https://github.com/renee127/LabTrail](https://github.com/renee127
 [tests-url]: https://github.com/renee127/LabTrail/actions/workflows/tests.yml
 [python-shield]: https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white
 [python-url]: https://www.python.org/
-[streamlit-shield]: https://img.shields.io/badge/Streamlit-1.67-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white
+[streamlit-shield]: https://img.shields.io/badge/Streamlit-1.68-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white
 [streamlit-url]: https://streamlit.io/
 [tesseract-shield]: https://img.shields.io/badge/Tesseract-OCR_5-4285F4?style=for-the-badge
 [tesseract-url]: https://github.com/tesseract-ocr/tesseract

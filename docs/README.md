@@ -8,7 +8,7 @@
 | [Benchmark results](benchmark_results.md) | Current extraction accuracy per condition, with every miss listed. The harness calls the extraction agent. |
 | [Edge-case results](edge_case_results.md) | Expected versus actual for the synthetic edge-case reports, including partial reads and misses. |
 | [Agent traces](agent_traces/) | Example traces from the synthetic samples: plan, steps, checks, retries, and stop reason. |
-| [Benchmark baseline](benchmark_baseline.md) | The same benchmark before the OCR improvements, for comparison. |
+| [Benchmark baseline](benchmark_baseline.md) | Earlier run, 2026-11-12, Tesseract 5.5.4, before the current agent scores. Not the current result. Current scores are [benchmark_results.md](benchmark_results.md). |
 | [Archive](archive/) | Earlier drafts kept for history; each has been superseded. |
 
 Start with **What is built** for the prototype, or the **design report** for the full system.

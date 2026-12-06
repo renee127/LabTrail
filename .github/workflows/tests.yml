@@ -38,10 +38,12 @@ jobs:
       - name: Install Python dependencies
         run: python -m pip install -r requirements-dev.txt
       # The extraction reliability harness (scripts/benchmark_extraction.py) is
-      # not a CI gate. Photo, plain-scan, and flagged-scan conditions miss the
-      # 90% design target on this image's Tesseract, and image scores move
-      # between Tesseract builds. tests/test_labtrail_reliability.py checks the
+      # not a CI gate. On the 2026-12-02 run (Tesseract 5.3.4) only the
+      # phone-photo condition misses the 90% design target (78%, 21/27).
+      # Plain scans and flagged scans pass. Image scores still move between
+      # Tesseract builds. tests/test_labtrail_reliability.py checks the
       # pass/fail logic. Run the harness locally for measured numbers.
+      # See docs/benchmark_results.md.
       - name: Run tests
         run: python -m pytest -q
 
