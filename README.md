@@ -68,7 +68,7 @@ https://github.com/user-attachments/assets/845f44e9-a7d3-4699-952d-d8bf016f39ba
     <li>
       <a href="#usage">Usage</a>
       <ul>
-        <li><a href="#demo-path-for-graders">Demo path for graders</a></li>
+        <li><a href="#-path-for-graders"> path for graders</a></li>
         <li><a href="#synthetic-edge-cases">Synthetic edge cases</a></li>
       </ul>
     </li>
@@ -186,8 +186,7 @@ are in **[docs/implementation.md](docs/implementation.md)**.
 ## Getting Started
 
 
-
-https://github.com/user-attachments/assets/408dac7a-6e2c-416d-9733-fa6204cae848
+https://github.com/user-attachments/assets/c3f8adc5-871e-487e-b786-3410ee7d47a8
 
 
 ### Prerequisites
