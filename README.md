@@ -387,11 +387,6 @@ python3 scripts/benchmark_edge_cases.py
 
 `pytest` exit 0 is the suite. Benchmark exit 0 means native-PDF gates and repeatability held, not that every condition passed. `--strict` exits 1 because the photo condition misses 90%. Edge-case scores are not a pass/fail gate. The edge-case button is **Load synthetic lab result edge cases** on the Upload page (33 files). A second click does not duplicate files.
 
-<!-- TODO-STUDENT -->
-> ✍️ **YOUR WORDS NEEDED:** Which path you will show live, and what the grader should notice when something is wrong. Confirm the embedded video still matches this UI.
-> - If the video is older than PRs #5–#9, what will you re-record (bulk confirm, the Outbox, the vault form)?
-> - What should the grader notice on the photo or qualitative report so the demo is not only the happy path?
-> - Evidence to cite: the steps above; `docs/benchmark_results.md` photo row 78% (21/27) FAIL; `docs/edge_case_results.md` qualitative fail; video asset `aaee10de-607d-4196-93d9-17bcaa1f2155` (not played for this edit).
 
 ### Synthetic edge cases
 
@@ -655,12 +650,6 @@ Current verdicts, from `docs/benchmark_results.md`:
 | Simulated scan, flag column | ≥ 90% | 100% (27/27) | 100% (27/27) | 100% (27/27) | PASS |
 | Simulated phone photo | ≥ 90% | 78% (21/27) | 100% (25/25) | 59% (16/27) | FAIL |
 
-<!-- TODO-STUDENT -->
-> ✍️ **YOUR WORDS NEEDED:** Why RAG and fine-tuning were left out, in your own words. The table only says they are not in the build.
-> - Which project rule made a language model the wrong tool for reading a lab value?
-> - What would you have had to validate before a retrieved paragraph or a fine-tuned model could sit next to a result?
-> - Evidence to cite: FR-13 and C-02 (no interpretation); NFR-01 and model card §1 (no training on patient data); NFR-18 (synthetic data only); `labtrail_agent.py` (local tools, no network call). The labeled sets in the repo are synthetic.
-
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- AI RECORD -->
@@ -682,12 +671,6 @@ Ten pull requests merged to `main`. Merge commits are authored Renee Raven. Impl
 | [#10](https://github.com/renee127/LabTrail/pull/10) | 2026-12-03 09:57 | Evidence drafts only |
 
 Times are `America/New_York` from the merge-commit author dates. Appendix B.1 of the design report has 15 design-phase rows and does not list these pull requests.
-
-<!-- TODO-STUDENT -->
-> ✍️ **YOUR WORDS NEEDED:** How you used coding agents, what you checked before merging, and what you rejected or narrowed.
-> - Which of these calls did you decide, and which did you only merge?
-> - What did you check (a test run, a click-through, a number you did not believe)?
-> - Evidence to cite: the table above; three November commits authored Copilot (2026-11-12); design-report §8.2 and Appendix B.1. Keep the name Claude in Acknowledgments only if you can say what Claude wrote. Git does not show that author.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -738,12 +721,6 @@ LabTrail/
 - [ ] LOINC-aligned test codes
 - [ ] Fax to a provider, behind the same `deliver()` choice as email and SMS, with a test mode that shows the message and does not dial. Not built. A fax that has already left cannot be revoked or expired; revoke destroys only the server half of a link that has not yet been used. Figure 1 of the design report mentions fax only as a channel labs use today.
 
-<!-- TODO-STUDENT -->
-> ✍️ **YOUR WORDS NEEDED:** What you would build next, and what must stay true if you add it. The list above is the unchecked roadmap plus one fax idea that is not in the code.
-> - Which roadmap item would you build next, and what evidence would you want before calling it done?
-> - If you mention fax, how would a test mode show the message without dialing, and what would you tell the patient about a fax that cannot be revoked?
-> - Evidence to cite: the unchecked items above; `labtrail_delivery.deliver` (SMTP, Resend, SendGrid, Twilio, or status `demo`); `ShareServer.revoke`; FR-13 and the rule that the agent never accepts a row.
-
 See the [open issues](https://github.com/renee127/LabTrail/issues) for proposed features and
 known problems.
 
@@ -790,12 +767,6 @@ known problems.
   parsed as results. The agent budget is 12 steps and 20 seconds per document.
   Unit spelling changes only on a unique lexicon near-match. Text-layer characters
   are not rewritten.
-
-<!-- TODO-STUDENT -->
-> ✍️ **YOUR WORDS NEEDED:** What a grader should not trust this prototype to do, in your own words, including any limit from your own trials that is not in these files.
-> - Which limit matters most for a patient, and which matters most for the accuracy claim?
-> - The scan can read 3.1 as 31 and still look like a number. What should the reader conclude about automatic acceptance?
-> - Evidence to cite: this section; `docs/benchmark_results.md`; `docs/edge_case_results.md`; `docs/implementation.md` FR-17, FR-23, and FR-24.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
