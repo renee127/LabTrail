@@ -52,26 +52,23 @@ Checklist with the same rows: [docs/drafts/STUDENT_TODO.md](drafts/STUDENT_TODO.
 | 34 | README.md | Roadmap | 735 | What you would build next, and what must stay true if you add it. The list above is the unchecked roadmap plus one fax idea that is not in the code. |
 | 35 | README.md | Limitations | 788 | What a grader should not trust this prototype to do, in your own words, including any limit from your own trials that is not in these files. |
 
----
-
-# LabTrail
-
 **A Patient-Controlled Longitudinal Lab Record**  
 **Solution Design Report**
 
 **Author:** Renee Raven  
 **Email:** rraven2021@fau.edu  
-**Course:** CEN 4010 — Principles of Software Engineering  
+**Course:** CEN 5035 — Principles of Software Engineering  
 **Instructor:** Dr. Fernando Koch  
-**Date:** 11/13/26 *(Cryptographic & Security Revision)*; prototype facts checked 2026-12-06 *(CL-42)*
+**Date:**  2026-12-06 
 
-The course line on this file was CEN 5035. The uploaded final-project brief is titled CEN 4010 and is marked work in progress. This file is the report to edit. `docs/labtrail_solution_design_report_111326_updated.md` still says CEN 5035 and has no CL-41.
+# LabTrail
 
-<!-- TODO-STUDENT -->
-> ✍️ **YOUR WORDS NEEDED:** Confirm the course code, the deadline, and the rubric on the copy you will submit, and write one sentence on what this revision is.
-> - Is the course line on your issued brief CEN 4010, and has the work-in-progress note been replaced?
-> - What date should a reader use for the prototype numbers, separate from the 11/13/26 cryptography revision?
-> - Evidence to cite: uploaded brief title “CEN 4010 - Principles of Software Engineering”; brief banner “WORK IN PROGRESS – FOR PREVIEW ONLY”; benchmark file date 2026-12-02 in `docs/benchmark_results.md`; CL-42.
+[LabTrail GitHub Repository](https://github.com/renee127/LabTrail)
+[LabTrail Live Prototype](https://labtrail.streamlit.app)
+
+
+**A Patient-Controlled Longitudinal Lab Record**  
+**Solution Design Report**
 
 ---
 
@@ -79,23 +76,13 @@ The course line on this file was CEN 5035. The uploaded final-project brief is t
 
 ### 1.1 The Business Problem
 
-<!-- TODO-STUDENT -->
-> ✍️ **YOUR WORDS NEEDED:** Why this problem matters, in your own words, including who has it and how you know.
-> - Which sentence below is already yours and should stay?
-> - What did you leave out because you could not verify it?
-> - Evidence to cite: no interview notes are in the repo; the README About section describes the same split across labs, units, and portals.
+People engaged in biohacking their own health and people managing chronic or multi-specialty health conditions rarely receive laboratory work from a single organization. Within a single year, one person may have specimens drawn at an independent reference laboratory, a hospital inpatient or outpatient laboratory, and a specialist clinic. Each organization releases results through an isolated portal, using distinct document layouts, measurement units, analyte naming conventions, and reference intervals. Patients accumulate a folder of unrelated documents rather than a useful clinical history. As a nurse I've encountered more than a few situtations where the trends in a patient's labwork were missed due to the fragmentation of the records. 
 
-People managing chronic or multi-specialty health conditions rarely receive laboratory work from a single organization. Within a single year, one patient may have specimens drawn at an independent reference laboratory, a hospital inpatient or outpatient laboratory, and a specialist clinic. Each organization releases results through an isolated portal, using distinct document layouts, measurement units, analyte naming conventions, and reference intervals. Patients accumulate a fragmented folder of static documents rather than a longitudinal clinical record.
+Consequently, **a single analyte cannot be evaluated across time**. A biomarker trending steadily upward or downward across four draws at three laboratories appears as four disconnected numbers. Longitudinal trends and early clinical signals are easily missed by biohackers, patients, and clinicians. Meanwhile, explanatory context—such as starting or adjusting a medication, changing diet, experiencing an acute illness, or altering the physical exerercise program—exists only in the person's memory and is reconstructed imperfectly during brief appointments. Treating clinicians see only what resides in their local electronic health record (EHR) plus whatever loose documents the patient brings and recalls.
 
-Consequently, **a single analyte cannot be evaluated across time**. A biomarker trending steadily upward or downward across four draws at three laboratories appears as four disconnected numbers. Longitudinal trends and early clinical signals are easily missed by both patients and clinicians. Meanwhile, explanatory context—such as starting or adjusting a medication, changing diet, experiencing an acute illness, or altering physical activity—exists only in the patient's memory and is reconstructed imperfectly during brief appointments. Treating clinicians see only what resides in their local electronic health record (EHR) plus whatever loose documents the patient brings and recalls.
+The stakeholders who could benefit from this include the person whose labwork is being taken frequently, the clinicians helping that person maximize their health, and any family or friend caregivers who can may help the person make medical decisions.
 
 ### 1.2 Proposed Solution Direction
-
-<!-- TODO-STUDENT -->
-> ✍️ **YOUR WORDS NEEDED:** Revise the paragraph below. It still describes the hosted design as the product. Do not delete your wording until you have replaced it; the facts to correct are listed here.
-> - What is the one path you can demo on one machine, and what is still the larger design?
-> - What does “zero-knowledge” mean for this demo, given the Streamlit process holds the file, the OCR, and the link key?
-> - Evidence to cite: one local app (`app.py`, `streamlit run app.py`); no document classifier (`specimen_type` is always `None` in `labtrail_extraction.py`); encryption is `cryptography` in that process (`labtrail_sharing.send_share`), not Web Crypto on the device; README Limitations state a hosted deploy processes data on the host. The human-review sentence still matches FR-08, including bulk confirm via `accept_candidate`.
 
 **LabTrail** is a patient-controlled longitudinal laboratory record built as a zero-knowledge hosted service with a trusted client (`Z1`). Patients manually import their existing laboratory reports (PDFs or images). A controlled Document Intelligence pipeline classifies each document, extracts individual result rows as *candidates* alongside page coordinates, normalizes units against versioned conversion tables, and maps analytes to standard codes. Every candidate passes through an explicit **human-in-the-loop review queue**: only values explicitly accepted or corrected by the patient enter the longitudinal record.
 
