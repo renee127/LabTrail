@@ -1,5 +1,7 @@
 # Design report evidence pack
 
+> Finish list, with current line numbers: [HOW_TO_FINISH.md](HOW_TO_FINISH.md) and [STUDENT_TODO.md](STUDENT_TODO.md). Line numbers below are from before CL-42. Do not paste this file into the report.
+
 Working notes for `docs/labtrail_solution_design_report_a2_updated.md`. Do not paste these bullets into the report. Documentation Quality (30) marks unedited GenAI prose down. Number tables below are data and may be copied.
 
 Checked against commit `7228174` (main after PR #9). The report file is 1104 lines, dated **11/13/26**, course line **CEN 5035**. The final-project brief is **CEN 4010** and is marked work in progress.

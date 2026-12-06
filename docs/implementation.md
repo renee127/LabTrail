@@ -379,10 +379,14 @@ Status: **Built** works end to end in the demo; **Partial** works with the state
 
 Test files: `tests/test_labtrail_algorithms.py` (algorithms), `test_labtrail_workflow.py`
 (workflow), `test_labtrail_extraction.py` (extraction), `test_labtrail_redaction.py`
-(redaction), `test_labtrail_vault.py` (vault), `test_share_payload_schema.py` and
+(redaction), `test_labtrail_vault.py` (vault), `test_vault_open_ui.py` (open form),
+`test_share_payload_schema.py` and
 `test_candidate_extraction_schema.py` (schema), `test_app_smoke.py` (smoke), `test_batch_review.py` (batch confirm),
 `test_bulk_confirm.py` (bulk report confirm),
 `test_labtrail_delivery.py` (email and SMS adapters, demo outbox, phone check),
+`test_labtrail_sharing.py` (grant, lockout, revoke),
+`test_edge_cases.py` (edge-case set and the one load button),
+`test_explanation_audit.py` (three tests that skip; the module is not importable),
 `test_text_layer_and_metadata.py` (text layer), `test_labtrail_reliability.py`
 (repeatability and pass/fail verdict), `test_labtrail_agent.py` (plan, retries,
 budget, never-accept, and trace). Extraction accuracy, repeatability, and the
@@ -392,10 +396,7 @@ traces are in [agent_traces](agent_traces/).
 
 ## 7. Validation summary
 
-- **382 automated tests** (3 skipped) run on every push (GitHub Actions), including a test that
-  drives the real app through upload, review, timeline, redacted share, and
-  encrypted save. The reliability verdict logic and the agent (plan, retry, budget,
-  never-accept, trace) have their own tests. The OCR harness is not a CI job.
+- **Pytest total.** The figure previously printed here, 382 collected (379 passed, 3 skipped), is the PR #8 body. PR #9 added tests after that. This checkout has 201 `def test_` functions in 18 files, 26 of them parametrized. That is not a pytest total. The latest recorded green `main` run after PR #10 is Actions run 46; the `N passed` line was not copied from that log, and this edit did not re-run pytest. CI still runs `python -m pytest -q` on every push, including a test that drives the real app through upload, review, timeline, redacted share, and encrypted save. The reliability verdict logic and the agent (plan, retry, budget, never-accept, trace) have their own tests. The OCR harness is not a CI job.
 - **Extraction accuracy** (row exact: value, unit, and range all correct), measured
   on Tesseract 5.3.4 with the agent on the upload path: 100% on native PDFs in both
   layouts, 96% (26/27) on simulated scans, 100% (27/27) on scans with a flag column,
