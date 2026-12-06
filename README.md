@@ -186,7 +186,9 @@ are in **[docs/implementation.md](docs/implementation.md)**.
 ## Getting Started
 
 
-https://github.com/user-attachments/assets/c3f8adc5-871e-487e-b786-3410ee7d47a8
+https://github.com/user-attachments/assets/9f4f76a0-4aa9-48fb-9dc3-64aaf887b129
+
+
 
 
 ### Prerequisites
@@ -354,7 +356,11 @@ filled provider is reported on the Share page and is not treated as the Outbox.
 
 
 
-https://github.com/user-attachments/assets/aaee10de-607d-4196-93d9-17bcaa1f2155
+
+
+https://github.com/user-attachments/assets/a33d4579-4991-42ac-a6cf-7e9b31732024
+
+
 
 
 
