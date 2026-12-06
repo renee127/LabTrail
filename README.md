@@ -147,7 +147,7 @@ flowchart TB
     A["Upload PDF or image"] --> P["Planner<br/>text layer, scan, or photo<br/>skew, lighting, width"]
     P --> T["Tools in plan order<br/>text layer, whole-page OCR,<br/>second pass, binarized crop,<br/>single-line row re-read"]
     T --> V["Validators<br/>schema, value, unit lexicon,<br/>catalog, confidence floor,<br/>duplicates, row alignment"]
-    V -->|check failed and budget remains| T
+    V -->|check failed and time budget remains| T
     V --> G["Human review gate<br/>source crop on every row<br/>the agent never accepts"]
     G --> C["Confirm lab, date, and name<br/>one report or every ready report"]
     C --> D["Patient review<br/>accept, correct, or reject<br/>or confirm every ready row"]
