@@ -20,7 +20,8 @@
 <br />
 <div align="center">
   <h1 align="center">🧪 LabTrail</h1>
-  <h2(https://labtrail.streamlit.app/)>LabTrail Live Prototype</h2>
+  <h2 align="center"><a href="https://labtrail.streamlit.app/">LabTrail Live Prototype</a></h2>
+</div>
 
   <p align="center">
     <strong>A patient-controlled, source-linked history of lab results from every lab you visit.</strong>
