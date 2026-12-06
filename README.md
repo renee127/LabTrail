@@ -23,6 +23,10 @@
   <h2 align="center"><a href="https://labtrail.streamlit.app/">LabTrail Live Prototype</a></h2>
 </div>
 
+
+https://github.com/user-attachments/assets/845f44e9-a7d3-4699-952d-d8bf016f39ba
+
+
   <p align="center">
     <strong>A patient-controlled, source-linked history of lab results from every lab you visit.</strong>
     <br />
